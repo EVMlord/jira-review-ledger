@@ -1,0 +1,25 @@
+fn usage() -> void {
+    eprint("Usage: review CURRENT_REVISION CHECKED_REVISION pass|fail, or review CURRENT_REVISION - missing\n");
+    exit(2);
+}
+
+fn main() -> void {
+    let inputs: Array<string> = args();
+    if array_len::<string>(inputs) != 3 { usage(); }
+    let current: string = inputs[0];
+    let checked: string = inputs[1];
+    let outcome: string = inputs[2];
+    if current == "" || current == "-" || checked == "" { usage(); }
+
+    if outcome == "missing" && checked == "-" {
+        println("{\"status\":\"missing\",\"reason\":\"No check result is available.\"}");
+    } else if checked == "-" || (outcome != "pass" && outcome != "fail") {
+        usage();
+    } else if checked != current {
+        println("{\"status\":\"stale\",\"reason\":\"The check covered a different requirement revision.\"}");
+    } else if outcome == "fail" {
+        println("{\"status\":\"failed\",\"reason\":\"The check failed for the current requirement revision.\"}");
+    } else {
+        println("{\"status\":\"current\",\"reason\":\"The check passed for the current requirement revision.\"}");
+    }
+}
