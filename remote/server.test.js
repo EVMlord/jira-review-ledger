@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateKeyPair, SignJWT } from 'jose';
 import { buildServer } from './server.js';
-import { collect, runReviewer, runOrdering } from './reviewer.js';
+import { collect, runReviewer, runOrdering, runPolicy } from './reviewer.js';
 
 const app = 'ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000001';
 const issuer = 'forge/invocation-token';
@@ -22,8 +22,8 @@ function token(claims = {}, key = keys.privateKey) {
     .setProtectedHeader({ alg: 'RS256' }).sign(key);
 }
 
-async function endpoint(t, review, ordering) {
-  const server = buildServer(app, review, keys.publicKey, ordering);
+async function endpoint(t, review, ordering, policy) {
+  const server = buildServer(app, review, keys.publicKey, ordering, policy);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -73,6 +73,25 @@ test('native ordering and classification over authenticated HTTP', {skip: !proce
     ['newest','original','pass','stale'], ['newest','newest','fail','failed'], ['newest','newest','pass','current'],
     ['a'.repeat(64),'a'.repeat(64),'pass','current'], ['b'.repeat(64),'a'.repeat(64),'pass','stale']
   ]) assert.equal((await call('/classify', {currentRevision,checkedRevision,outcome})).status, status);
+});
+
+test('native policy over authenticated HTTP', {skip: !process.env.KELFT_BIN}, async t=>{
+  const project=await mkdtemp(join(tmpdir(),'ledger-policy-'));
+  t.after(()=>rm(project,{recursive:true,force:true}));
+  await copyFile(new URL('../policy.kelft',import.meta.url),join(project,'policy.kelft'));
+  const post=await endpoint(t,null,null,(...args)=>runPolicy(process.env.KELFT_BIN,project,...args));
+  for (const [policy,observations,eligible,states] of [
+    ['All',[],false,[]],['Any',[],false,[]],
+    ['All',['pass','fail'],false,['current','failed']],['Any',['pass','fail'],true,['current','failed']],
+    ['All',['pass','other'],false,['current','stale']],['Any',['other','missing'],false,['stale','missing']],
+    ['All',['pass','pass'],true,['current','current']]
+  ]) {
+    const revision='a'.repeat(64), commit='b'.repeat(40);
+    const rows=observations.map(s=>({revision,sha:s==='other'?'c'.repeat(40):commit,outcome:s==='other'?'pass':s}));
+    const res=await post(await token(),JSON.stringify({policy,revision,commit,observations:rows}),'application/json','/policy');
+    assert.equal(res.status,200);
+    assert.deepEqual(await res.json(),{eligible,states});
+  }
 });
 
 test('bounded demo input rejects malformed or caller-supplied evidence', async t => {

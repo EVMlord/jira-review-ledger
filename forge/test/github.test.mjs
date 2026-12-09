@@ -12,7 +12,10 @@ const link = 'https://github.com/team/app/actions/runs/42';
 function fixture() {
   const rows = new Map();
   const set = async (k,v) => { if (rows.has(k)) throw new Error('conflict'); rows.set(k,v); };
-  const records = {get:async k=>rows.get(k),set,async accept(project,issue,v) {
+  const records = {get:async k=>rows.get(k),set,async importCommit(issue,a,commit,b) {
+    if (rows.has(issue) || rows.has(commit)) throw new Error('conflict');
+    rows.set(issue,a); rows.set(commit,b);
+  },async accept(project,issue,v) {
     if (rows.has(project)) throw new Error('configuration changed');
     await set(issue,v);
   }};
@@ -20,13 +23,19 @@ function fixture() {
   const run = {id:42,repository:{id:3},head_repository:{id:3},workflow_id:4,event:'workflow_dispatch',
     head_branch:'main',path:'.github/workflows/ci.yml',head_sha:sha,run_attempt:1,status:'completed',conclusion:'success'};
   const job = {id:5,run_id:42,head_sha:sha,name:'verify',status:'completed',conclusion:'success'};
+  const jobs=[job];
+  const secondRun={...run,id:43,workflow_id:8,path:'.github/workflows/test.yml'};
+  const secondJob={...job,id:9,run_id:43};
   const get = async path => {
     if (!path) return {full_name:'team/app',id:3};
     if (path === '/actions/workflows/ci.yml') return {id:4,path:run.path};
     if (path === '/actions/runs/42') return run;
+    if (path === '/actions/workflows/test.yml') return {id:8,path:secondRun.path};
+    if (path === '/actions/runs/'+secondRun.id) return secondRun;
+    if (path.startsWith('/actions/runs/'+secondRun.id+'/') && path.includes('/jobs?')) return {jobs:[secondJob],total_count:1};
     if (path.startsWith('/git/matching-refs/')) return [];
     if (path.startsWith('/compare/')) return {status:'identical'};
-    if (path.includes('/jobs?')) return {jobs:[job],total_count:1};
+    if (path.includes('/jobs?')) return {jobs,total_count:jobs.length};
     throw new Error('Unexpected request: '+path);
   };
   const grants = [];
@@ -34,8 +43,14 @@ function fixture() {
   const advance = () => { time += 6000; };
   const deps = {store,records,now:()=>time,publisher:{GITHUB_APP_ID:'1',GITHUB_APP_CLIENT_ID:'test',GITHUB_APP_PRIVATE_KEY_B64:Buffer.from(key).toString('base64')},project:'10',issue:'100',actor:'human',authorize:async()=>{},
     capabilities:async()=>({canEdit:true,canConfigure:true,canAccept:true}),
-    native:async (_,p)=>({status:p.outcome === 'missing' ? 'missing' : p.currentRevision !== p.checkedRevision ? 'stale' :
-      p.outcome === 'pass' ? 'current' : 'failed'}),
+    native:async (path,p)=>{
+      if (path==='/policy') {
+        const states=p.observations.map(o=>o.outcome==='missing'?'missing':o.revision!==p.revision || o.sha!==p.commit?'stale':o.outcome==='pass'?'current':'failed');
+        return {states,eligible:states.length>0 && (p.policy==='All'?states.every(s=>s==='current'):states.includes('current'))};
+      }
+      return {status:p.outcome === 'missing' ? 'missing' : p.currentRevision !== p.checkedRevision ? 'stale' :
+        p.outcome === 'pass' ? 'current' : 'failed'};
+    },
     async fetcher(url, options) {
       const path=url.slice('https://api.github.com'.length);
       let data;
@@ -48,8 +63,9 @@ function fixture() {
         grants.push(JSON.parse(options.body)); data={token:'fixture'};
       } else if (path.endsWith('/dispatches')) {
         const {ref,inputs}=JSON.parse(options.body);
-        run.display_title='Review Ledger '+inputs.review_reference+' refs/heads/'+ref;
-        data={workflow_run_id:run.id};
+        const selected=path.includes('/8/')?secondRun:run;
+        selected.display_title='Review Ledger '+inputs.review_reference+' refs/heads/'+ref;
+        data={workflow_run_id:selected.id};
       } else {
         assert.ok(path.startsWith('/repos/team/app'));
         data=await get(path.slice('/repos/team/app'.length));
@@ -65,8 +81,115 @@ function fixture() {
     const view=await teamReview(deps,{action:'view'});
     return teamReview(deps,{action,seq:view.seq,configId:view.config?.id??null,...data});
   };
-  return {invoke,deps,run,job,get,grants,advance};
+  return {invoke,deps,run,job,jobs,secondRun,secondJob,get,grants,advance};
 }
+
+test('one workflow imports mixed jobs atomically and history preserves the Any decision',async()=>{
+  const {invoke,job,jobs,deps}=fixture();
+  await invoke('configure',config);
+  const checks=[{workflow:'ci.yml',job:'verify'},{workflow:'ci.yml',job:'test'}];
+  const savePolicy=override=>invoke('checks',{checks,override,projectPolicy:'All'});
+  await savePolicy('inherit');
+  await invoke('criterion',{text:'Release candidate passes designated checks.'});
+  await invoke('selectCommit',{sha});
+  await invoke('dispatch',{workflowId:4});
+  jobs.push({...job,id:6,name:'test',conclusion:'failure'});
+  await invoke('import',{link});
+  const all=await invoke('view');
+  assert.deepEqual(all.rows.map(r=>r.status),['failed','current']);
+  assert.equal(all.eligible,false);
+  await assert.rejects(invoke('accept',{commit:sha}));
+  await invoke('import',{link});
+  assert.equal((await invoke('view')).seq,all.seq);
+  await savePolicy('Any');
+  const any=await invoke('view');
+  assert.equal(any.eligible,true);
+  await invoke('accept',{commit:sha});
+  await invoke('accept',{commit:sha});
+  const before=await invoke('view');
+  await savePolicy('All');
+  await assert.rejects(teamReview(deps,{action:'accept',commit:sha,seq:before.seq,configId:any.config.id}),/changed/);
+  const history=await invoke('history',{cursor:before.history});
+  assert.equal(history.records.length,1);
+  assert.equal(history.records[0].policy,'Any');
+  assert.deepEqual(history.records[0].rows.map(r=>r.status),['failed','current']);
+  await invoke('checks',{checks:[],projectPolicy:'Any',override:'inherit'});
+  assert.equal((await invoke('view')).eligible,false);
+});
+
+test('repositories share a project default, select independently and preserve existing issues',async()=>{
+  const {invoke,deps,jobs,job,run}=fixture();
+  const checks=[{workflow:'ci.yml',job:'verify'},{workflow:'ci.yml',job:'test'}];
+  jobs.push({...job,id:6,name:'test',conclusion:'failure'});
+  await invoke('configure',config);
+  await invoke('checks',{checks,projectPolicy:'All',override:'inherit'});
+  await invoke('criterion',{text:'Existing issue'});
+  await invoke('selectCommit',{sha});
+  await invoke('dispatch',{workflowId:4});
+  await invoke('import',{link});
+  const original=deps.fetcher;
+  deps.fetcher=async(url,options)=>{
+    const root='https://api.github.com/repos/team/second';
+    const data=url===root ? {id:10,full_name:'team/second',permissions:{admin:true}} :
+      url===root+'/installation' ? {id:2} : url===root+'/actions/workflows/ci.yml' ? {id:20,path:'.github/workflows/ci.yml'} : null;
+    if (data) return {ok:true,json:async()=>data};
+    if (url===root+'/actions/runs/42') return {ok:true,json:async()=>({...run,workflow_id:20,repository:{id:10},head_repository:{id:10}})};
+    return original(url.replace(root,'https://api.github.com/repos/team/app'),options);
+  };
+  await invoke('configure',{...config,repo:'team/second',override:'Any'});
+  const first=await invoke('view');
+  assert.equal(first.config.repoId,3);
+  assert.equal(first.policy,'All');
+  assert.equal(first.eligible,false);
+  assert.equal(first.repositories.length,2);
+  deps.issue='new';
+  assert.equal((await invoke('view')).config,null);
+  await assert.rejects(invoke('criterion',{text:'Before selection'}));
+  await invoke('selectRepository',{repoId:10});
+  assert.equal((await invoke('view')).policy,'Any');
+  await invoke('checks',{checks,projectPolicy:'All',override:'Any'});
+  await invoke('criterion',{text:'Second issue'});
+  await invoke('selectCommit',{sha});
+  await invoke('dispatch',{workflowId:20});
+  await invoke('import',{link:link.replace('team/app','team/second')});
+  assert.equal((await invoke('view')).eligible,true);
+  await invoke('accept',{commit:sha});
+  await invoke('checks',{checks:[],projectPolicy:'Any',override:'All'});
+  assert.equal((await invoke('view')).policy,'All');
+  deps.issue='100';
+  assert.equal((await invoke('view')).policy,'Any');
+  await assert.rejects(invoke('selectRepository',{repoId:10}));
+});
+
+test('separate workflows count only observations of the selected commit',async()=>{
+  const {invoke,secondRun,secondJob}=fixture();
+  await invoke('configure',config);
+  await invoke('checks',{checks:[{workflow:'ci.yml',job:'verify'},{workflow:'test.yml',job:'verify'}],
+    projectPolicy:'All',override:'inherit'});
+  await invoke('criterion',{text:'Both workflows pass'});
+  await invoke('selectCommit',{sha});
+  await invoke('dispatch',{workflowId:4});
+  await invoke('import',{link});
+  assert.deepEqual((await invoke('view')).rows.map(r=>r.status),['current','missing']);
+  await invoke('dispatch',{workflowId:8});
+  const other='b'.repeat(40);
+  secondRun.head_sha=secondJob.head_sha=other;
+  const otherLink=link.replace('42','43');
+  await invoke('import',{link:otherLink});
+  assert.deepEqual((await invoke('view')).rows.map(r=>r.status),['current','stale']);
+  await invoke('selectCommit',{sha:other});
+  assert.deepEqual((await invoke('view')).rows.map(r=>r.status),['stale','current']);
+  await invoke('selectCommit',{sha});
+  secondRun.id=secondJob.run_id=44;
+  secondJob.id=10;
+  await invoke('dispatch',{workflowId:8});
+  secondRun.head_sha=secondJob.head_sha=sha;
+  await invoke('import',{link:link.replace('42','44')});
+  assert.deepEqual((await invoke('view')).rows.map(r=>r.status),['current','current']);
+  await invoke('accept',{commit:sha});
+  secondRun.run_attempt++;
+  await assert.rejects(invoke('accept',{commit:sha}),/changed/);
+});
 
 test('Jira dispatch and GitHub import share evidence, immutable acceptance and retry handling', async () => {
   const {invoke,run,grants}=fixture();

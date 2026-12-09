@@ -48,6 +48,7 @@ app ReviewLedger {
   }
 
   feature teamReview {
+    must reviewedCommit: "A reviewer selects one repository, criterion revision and full commit SHA. Designated jobs may belong to the same GitHub Actions workflow or to different workflows on the trusted branch. Only a current pass for the selected revision and commit counts toward acceptance. The reviewer can inspect every designated check and the evidence considered for it."
     must setup: "A team can configure a criterion in its own words on a Jira issue, link its repository, and designate its checks without editing Review Ledger source."
     must explainChanges: "Show the reviewed criterion and what changed since a check ran. A change to an unrelated Jira field preserves the criterion revision."
     must provenance: "For GitHub Actions and Bitbucket Pipelines, verify the result against the connected repository and designated check. Retain the commit, provider run identity and link, outcome, and criterion revision associated with that run when it started."

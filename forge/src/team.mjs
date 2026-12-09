@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { beginLink, finishLink, publisherCredentials } from './link.mjs';
 import { ledger } from './ledger.mjs';
 import { connect, runNumber, settings, verifyRun } from './github.mjs';
+import { configureChecks, policyReview } from './policy.mjs';
 
 const changed = 'Review changed. Refresh and review the current evidence.';
 const ensure = (condition, message) => { if (!condition) throw new Error(message); };
@@ -13,22 +14,26 @@ export async function teamReview({ store, records, project, issue, actor, author
   const projectLog = ledger(records, 'github-project-' + project);
   const log = ledger(records, 'github-issue-' + project + '-' + issue);
   const [projectState, state] = await Promise.all([projectLog.latest(), log.latest()]);
-  const cfg = projectState.config;
+  const repositories = projectState.repositories ?? (projectState.config ? [projectState.config] : []);
+  const legacyRepoId = projectState.legacyRepoId ?? projectState.config?.repoId;
+  const repoId = state.repoId ?? (state.seq ? legacyRepoId : undefined) ?? (repositories.length === 1 ? repositories[0].repoId : undefined);
+  const cfg = repositories.find(c => c.repoId === repoId);
+  const repositoryOptions = repositories.map(({repoId,repo}) => ({repoId,repo}));
   const policy = cfg && (cfg.override === 'inherit' ? cfg.projectPolicy : cfg.override);
   const secretKey = id => 'gh-secret:' + project + ':' + id;
   const bindingKey = ref => 'gh-run:' + project + ':' + issue + ':' + ref;
   const revision = state.criterion && cfg ? digest([state.criterion,cfg.repoId,cfg.workflowId,cfg.job,cfg.branch]) : null;
   const evidence = state.evidence;
-  const provider = async write => {
+  const provider = async (write, workflow = cfg) => {
     ensure(cfg.githubAdminId && cfg.appId === publisher.GITHUB_APP_ID, 'A project administrator must verify the GitHub connection.');
-    return connect(fetcher, cfg, publisherCredentials(publisher, cfg.installation), write);
+    return connect(fetcher, {...cfg,...workflow}, publisherCredentials(publisher, cfg.installation), write);
   };
   const awaitingRun = state.referenceRevision === revision && state.reference !== evidence?.reference;
   const classify = () => {
     const outcome = awaitingRun ? 'missing' : evidence?.outcome ?? 'missing';
     return native('/classify', {currentRevision:revision, checkedRevision:outcome === 'missing' ? '-' : evidence.revision,outcome});
   };
-  const append = (updates, operation) => log.append(state, {...state, ...updates, actor, request:randomUUID(), operation});
+  const append = (updates, operation) => log.append(state, {...state,repoId, ...updates, actor, request:randomUUID(), operation});
 
   if (p.action === 'history') {
     let cursor = p.cursor;
@@ -42,33 +47,54 @@ export async function teamReview({ store, records, project, issue, actor, author
     }
     return {records,cursor};
   }
-  if (p.action === 'view') {
+  if (p.action === 'view' && !cfg?.checks) {
     const [access,decision] = await Promise.all([capabilities(),revision ? classify() : null]);
-    return {config:cfg ?? null, seq:state.seq, criterion:state.criterion ?? '', reference:state.reference ?? null,
+    return {repositories:repositoryOptions,config:cfg ?? null, seq:state.seq, criterion:state.criterion ?? '', reference:state.reference ?? null,
       evidence:evidence ?? null, history:state.lastAcceptance, revision, policy, ...access,
       runId:state.reference ? await store.get(bindingKey(state.reference)) ?? null : null,
       decision};
   }
-  await authorize(['beginLink','finishLink'].includes(p.action) ? 'configure' : p.action === 'accept' ? 'accept' : 'edit');
-  ensure(p.seq === state.seq && (p.configId ?? null) === (cfg?.id ?? null), changed);
+  if (p.action !== 'view') {
+    await authorize(['beginLink','finishLink','checks'].includes(p.action) ? 'configure' : p.action === 'accept' ? 'accept' : 'edit');
+    ensure(p.seq === state.seq && (p.configId ?? null) === (cfg?.id ?? null), changed);
+  }
+  if (p.action === 'selectRepository') {
+    ensure(!state.criterion && repositoryOptions.some(c=>c.repoId === p.repoId),'Select an available repository before saving a criterion.');
+    return append({repoId:p.repoId},p.action);
+  }
+  async function saveConfig(config) {
+    const updated = repositories.filter(c=>c.repoId !== config.repoId).map(c=>
+      c.projectPolicy === config.projectPolicy ? c : {...c,projectPolicy:config.projectPolicy,id:randomUUID()});
+    updated.push(config);
+    await authorize('configure');
+    await projectLog.append(projectState,{repositories:updated,legacyRepoId:legacyRepoId ?? config.repoId,actor,operation:'configure',request:config.id});
+  }
   if (p.action === 'beginLink' || p.action === 'finishLink') {
-    const scope = {actor, project, configId:cfg?.id ?? null};
+    const scope = {actor, project, configId:projectState.seq};
     const deps = {store, fetcher, publisher, now, scope};
     if (p.action === 'beginLink') return beginLink(deps, settings(p), p.installation);
     const result = await finishLink(deps, p.handle);
     if (!result.config) return result;
     await authorize('configure');
     const config = {...result.config, id:randomUUID()};
-    await projectLog.append(projectState,{config,actor,operation:'configure',request:config.id});
-    if (cfg && !cfg.githubAdminId) await store.deleteSecret(secretKey(cfg.id));
+    const previous = repositories.find(c=>c.repoId === config.repoId);
+    if (previous?.checks) config.checks = previous.checks;
+    await saveConfig(config);
+    if (previous && !previous.githubAdminId) await store.deleteSecret(secretKey(previous.id));
     return {saved:true};
   }
   ensure(cfg, 'Connect a repository first.');
+  if (p.action === 'checks') {
+    const config = await configureChecks(cfg,p,provider);
+    return saveConfig({...config,id:randomUUID()});
+  }
   if (p.action === 'criterion') {
     ensure(typeof p.text === 'string' && p.text.trim() && p.text.length <= 2000, 'Enter a criterion of 1 to 2000 characters.');
     if (p.text.trim() !== state.criterion) await append({criterion:p.text.trim()}, 'criterion');
     return;
   }
+  if (cfg.checks) return policyReview({cfg,repositoryOptions,log,records,store,project,issue,state,actor,policy,provider,
+    projectLog,projectState,append,authorize,capabilities,native,bindingKey},p);
   ensure(revision, 'Save a criterion first.');
   if (p.action === 'reference' || p.action === 'dispatch') {
     ensure(p.action !== 'dispatch' || cfg.dispatch, 'This connection permits read-only access.');

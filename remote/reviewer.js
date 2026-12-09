@@ -1,12 +1,16 @@
 import { spawn } from 'node:child_process';
 
-// The project directory contains only the deployed copy of review.kelft.
+// Each operation selects a fixed source file under the deployed project.
 export function runReviewer(executable, project, revision, checked = 'rev-1', outcome = 'pass') {
   return runSource(executable, project, 'review.kelft', [revision, checked, outcome]);
 }
 
 export function runOrdering(executable, project, revision, candidate) {
   return runSource(executable, project, 'ordering.kelft', [revision, candidate]);
+}
+
+export function runPolicy(executable, project, ...args) {
+  return runSource(executable, project, 'policy.kelft', args);
 }
 
 function runSource(executable, project, source, args) {

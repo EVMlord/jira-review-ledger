@@ -50,7 +50,7 @@ export async function connect(fetcher, config, secret, write = false) {
   const [repository,workflow] = await Promise.all([get(''),get('/actions/workflows/' + segment(config.workflow))]);
   requireValue(repository.full_name.toLowerCase() === config.repo && numberId(repository.id) &&
     numberId(workflow.id) && workflow.path === '.github/workflows/' + config.workflow, 'Repository or workflow mismatch.');
-  if (config.repoId) requireValue(repository.id === config.repoId && workflow.id === config.workflowId, 'Connection identity changed.');
+  if (config.repoId) requireValue(repository.id === config.repoId && (!config.workflowId || workflow.id === config.workflowId), 'Connection identity changed.');
   return { get, repoId:repository.id, workflowId:workflow.id, async dispatch(reference) {
     requireValue(write && config.dispatch, 'This connection permits read-only access.');
     const data = await request(fetcher, grant.token, root + '/actions/workflows/' + workflow.id + '/dispatches',
@@ -61,6 +61,11 @@ export async function connect(fetcher, config, secret, write = false) {
 }
 
 export async function verifyRun(get, config, reference, id, metadata) {
+  const [evidence] = await verifyJobs(get, config, reference, id, [config.job], metadata, false);
+  return evidence;
+}
+
+export async function verifyJobs(get, config, reference, id, names, metadata, allowMissing = true) {
   requireValue(numberId(id), 'Invalid workflow run.');
   const path = '/actions/runs/' + id;
   const r = metadata ?? await get(path);
@@ -78,16 +83,28 @@ export async function verifyRun(get, config, reference, id, metadata) {
   for (let page = 1; ; page++) {
     const data = await get(path + '/attempts/' + r.run_attempt + '/jobs?per_page=100&page=' + page);
     requireValue(Array.isArray(data.jobs) && Number.isSafeInteger(data.total_count) && data.total_count <= 1000, 'Unsupported job inventory.');
-    matches.push(...data.jobs.filter(job => job.name === config.job));
+    matches.push(...data.jobs.filter(job => names.includes(job.name)));
     if (page * 100 >= data.total_count) break;
   }
-  if (!matches.length && r.status !== 'completed') throw new Error('The designated job has not started yet. Verify the run again later.');
-  requireValue(matches.length === 1, 'Expected exactly one designated job in this attempt.');
-  const j = matches[0];
+  if (!allowMissing && !matches.length && r.status !== 'completed') throw new Error('The designated job has not started yet. Verify the run again later.');
+  return names.map(name => {
+    const jobs = matches.filter(job => job.name === name);
+    if (!jobs.length && allowMissing) {
+      return {id,attempt:r.run_attempt,sha:r.head_sha,jobId:null,job:name,repository:config.repo,reference,
+        url:'https://github.com/'+config.repo+'/actions/runs/'+id+'/attempts/'+r.run_attempt,
+        conclusion:'missing',workflowConclusion:r.conclusion ?? 'pending',outcome:'missing'};
+    }
+    requireValue(jobs.length === 1, 'Expected exactly one designated job in this attempt.');
+    return observation(config, reference, r, jobs[0]);
+  });
+}
+
+function observation(config, reference, r, j) {
+  const id = r.id;
   requireValue(j.run_id === id && j.head_sha === r.head_sha && numberId(j.id), 'Job identity mismatch.');
   const finished = r.status === 'completed' && j.status === 'completed';
   const evaluated = finished && ['success','failure'].includes(r.conclusion);
-  return { id, attempt:r.run_attempt, sha:r.head_sha, jobId:j.id, job:config.job, repository:config.repo,
+  return { id, attempt:r.run_attempt, sha:r.head_sha, jobId:j.id, job:j.name, repository:config.repo,
     reference, url:'https://github.com/' + config.repo + '/actions/runs/' + id + '/attempts/' + r.run_attempt,
     conclusion:finished ? j.conclusion : 'pending', workflowConclusion:r.conclusion ?? 'pending',
     outcome:evaluated && j.conclusion === 'success' ? 'pass' : evaluated && j.conclusion === 'failure' ? 'fail' : 'missing' };

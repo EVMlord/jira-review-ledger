@@ -27,6 +27,10 @@ const records = {
   },
   async accept(projectNext, issueNext, record) {
     await kvs.transact().check(projectNext,unusedSlot()).set(issueNext,{marker:1,record},unusedSlot()).execute();
+  },
+  async importCommit(issueKey, issueRecord, commitKey, commitRecord) {
+    await kvs.transact().set(issueKey,{marker:1,record:issueRecord},unusedSlot())
+      .set(commitKey,{marker:1,record:commitRecord},unusedSlot()).execute();
   }
 };
 resolver.define('review', async ({ context, payload }) => {

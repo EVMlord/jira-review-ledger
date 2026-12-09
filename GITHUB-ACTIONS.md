@@ -1,6 +1,6 @@
 # Review a team's GitHub Actions check in Jira
 
-This increment supports one connected repository and one designated job per Jira project, and one team criterion per issue. The task filter quickstart and its existing acceptance history remain accessible in the same panel.
+A Jira project can connect multiple repositories. Each issue reviews one repository and criterion. A project administrator can designate jobs within one workflow or across workflows on the repository's trusted branch. Each multi-check decision reviews a single full commit SHA.
 
 ## Repository owner setup
 
@@ -22,6 +22,16 @@ This increment supports one connected repository and one designated job per Jira
 3. Open **Project connection settings** as a Jira project administrator. Enter the installation ID, repository, workflow filename, exact job name and trusted branch. Select the policy and enable dispatch if approved. Click **Verify GitHub connection**, open GitHub sign-in, and approve the displayed code as an administrator of that repository. Return to Jira and click **Check sign-in**.
 
 The publisher enables Device Flow on the GitHub App and sets GITHUB_APP_ID, GITHUB_APP_CLIENT_ID, and the encrypted GITHUB_APP_PRIVATE_KEY_B64 in each Forge environment before deployment. The backend signs installation assertions. GitHub sign-in verifies administrative access to the selected repository and binds it to the Jira project. Device codes expire within 15 minutes. Reconnecting invalidates open views and outstanding references from the previous configuration. Uninstall the app or remove the repository from the installation to revoke access.
+
+## Designate and review multiple checks
+
+1. Link each repository using its own GitHub verification. On a fresh issue with multiple connections, select the repository before saving a criterion. Existing issues retain their repository and recorded decisions.
+2. In **Project connection settings**, enter one workflow filename and exact job display name per line, separated by a space. For example, enter `build.yml unit tests`, `build.yml lint` and `audit.yml audit` on separate lines. Choose the project default and repository override, then **Save checks and policy**. Each workflow needs the dispatch input and run name shown above. The configuration supports up to 32 designated jobs.
+3. Save the criterion and select the full commit SHA. Choose a workflow and either issue a reference for a manual GitHub dispatch or start it from Jira. Verify each workflow's run URL. One import records the designated jobs for that workflow attempt together. Rows display the checked criterion, checked revision, SHA, job, run, attempt and state. Runs on another commit can be inspected as historical evidence.
+4. **All** requires every designated check to have a current pass. **Any** requires one current pass. Neither permits acceptance with zero checks. The panel retains the other checks in the review, including failures and missing evidence. The native policy evaluator compares both the criterion revision and the full SHA.
+5. Record an authorized acceptance and reopen the issue. The history contains the selected commit, effective policy and source, reviewer, and the complete set of check observations used in the decision.
+
+An existing single-job connection keeps the original reviewer path until a project administrator selects **Save checks and policy**. An existing single job retains its criterion revision when its designation is preserved. Deploy `policy.kelft` alongside `review.kelft` and `ordering.kelft` in the native reviewer's project directory.
 
 ## Run and verify
 
@@ -50,6 +60,23 @@ Deploy the updated remote adapter as well as the Forge app. The adapter now acce
 For the live delayed-result test, issue a reference for criterion A and start the workflow. Edit the text to B before verifying its result. A passing job must appear as stale with A still visible. Prepare another reference for B, verify a passing run and reopen its human decision. Exercise both entry paths, a wrong run link, a provider failure, a duplicate import and a GitHub rerun.
 
 ## Pilot evidence
+
+### Commit-scoped policy verification
+
+The public Windows x86-64 Kelft v0.1.0-alpha.2 command `kelft check ReviewLedger.kelft --project-root . --json` accepted the new `must reviewedCommit` declaration. It reported semantic hash `51f9d63b2e8f680475ea3b478dcec9491f0aa1954ae9721db601fb9a4bf224ed` and 32 unverified obligations. The structural check and the independent execution results below provide different evidence.
+
+| Scenario | Observed result |
+|---|---|
+| One successful and one failing job from a real workflow attempt | Passed through the GitHub verifier and native Linux compiler. All returned ineligible; Any returned eligible. Both returned current and failed, in job order. |
+| Passing jobs in two real workflows | Passed through the GitHub verifier and native compiler. All returned eligible for the same SHA. Substituting a passing run from another SHA returned ineligible with current and stale states. |
+| Empty check lists and missing evidence | Passed over authenticated HTTP with the pinned compiler. Empty All and Any both returned ineligible. |
+| Repository defaults and overrides, repeat import, acceptance retry, stale open view and historical snapshot | Passed with simulated provider, Jira identity and storage. |
+| Installed single-job migration and fresh import | Passed. The development panel displayed the existing run as current after selecting its SHA. Jira dispatched and imported a new passing run for that commit. After recording acceptance and reloading the issue, both the new per-check snapshot and the pre-migration decision were visible. |
+| Mixed-result acceptance and cross-workflow policy via the installed Jira panel | Still unverified pending project-bound GitHub authorization for the additional repository. |
+
+Development 6.3.0 was deployed. All 13 Forge/domain tests, seven native-enabled Linux HTTP test groups, and nine standalone Windows CLI checks passed. The Linux broker also evaluated 32 passing checks in one invocation. The real provider runs above used synthetic fixture jobs in a private repository. Their identifiers are omitted.
+
+### Earlier single-job pilot
 
 The installed development panel retained its verified project connection after the upgrade to 6.0.0. The public reviewer rejected an unsigned `POST /classify` with HTTP 401. The signed issue-panel request returned the native `missing` decision for a newly saved criterion.
 

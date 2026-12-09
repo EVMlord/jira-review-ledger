@@ -1,0 +1,33 @@
+fn main() -> void {
+    let inputs: Array<string> = args();
+    let count: i32 = array_len::<string>(inputs);
+    if count < 3 { exit(2); }
+    let policy: string = inputs[0];
+    if policy != "All" && policy != "Any" { exit(2); }
+    let mut passing: i32 = 0;
+    let revision: string = inputs[1];
+    let commit: string = inputs[2];
+    let mut total: i32 = 0;
+    let mut index: i32 = 3;
+    let mut states: string = "";
+    while index < count {
+        if index + 2 >= count { exit(2); }
+        let checked_revision: string = inputs[index];
+        let checked_commit: string = inputs[index + 1];
+        let observation: string = inputs[index + 2];
+        let mut state: string = "missing";
+        if observation != "missing" {
+            if observation != "pass" && observation != "fail" { exit(2); }
+            if commit == "-" || revision == "-" || checked_revision != revision || checked_commit != commit { state = "stale"; }
+            else if observation == "pass" { state = "current"; passing = passing + 1; }
+            else { state = "failed"; }
+        }
+        if total > 0 { states = states + ","; }
+        states = states + "\"" + state + "\"";
+        total = total + 1;
+        index = index + 3;
+    }
+    let mut eligible: string = "false";
+    if passing > 0 && (policy == "Any" || passing == total) { eligible = "true"; }
+    println("{\"eligible\":" + eligible + ",\"states\":[" + states + "]}");
+}

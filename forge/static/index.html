@@ -11,8 +11,16 @@
   <fieldset id="team" disabled>
     <legend>Review a GitHub Actions check</legend>
     <p id="connection"></p>
+    <div id="repository-choice" hidden><label>Review repository <select id="repository"></select></label><button id="select-repository">Select repository</button></div>
     <details id="setup" hidden>
       <summary>Project connection settings</summary>
+      <form id="checks-form" hidden>
+        <label>Designated checks (one workflow filename and job name per line, separated by a space)
+          <textarea id="checks" rows="4" placeholder="ci.yml unit tests"></textarea></label>
+        <label>Project default <select id="project-default"><option>All</option><option>Any</option></select></label>
+        <label>Repository override <select id="repo-override"><option value="inherit">Use project default</option><option>All</option><option>Any</option></select></label>
+        <button>Save checks and policy</button>
+      </form>
       <form id="connection-form">
         <label>Repository (owner/name) <input name="repo" required></label>
         <label>Workflow filename <input name="workflow" required></label>
@@ -29,12 +37,18 @@
     <section id="team-work" hidden>
       <label>Acceptance criterion <textarea id="criterion" maxlength="2000"></textarea></label>
       <button id="save-criterion">Save criterion</button>
+      <div id="commit-controls" hidden>
+        <label>Reviewed commit <input id="commit-sha" maxlength="40" placeholder="Full commit SHA"></label>
+        <button id="select-commit">Select commit</button>
+        <label>Workflow to run <select id="selected-workflow"></select></label>
+      </div>
       <p><button id="reference">Prepare reference for GitHub</button>
         <button id="dispatch">Run from Jira</button></p>
       <p id="issued"></p>
       <label>GitHub Actions run URL <input id="run-url" type="url"></label>
       <button id="import-run">Verify run</button>
       <p id="decision"></p><pre id="details"></pre>
+      <ul id="check-results"></ul>
       <button id="open-run" hidden>Open verified run attempt</button>
       <button id="team-accept">Record team acceptance</button>
       <h3>Team acceptance history</h3><ul id="team-history"></ul>
