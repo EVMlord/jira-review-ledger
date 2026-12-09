@@ -61,11 +61,14 @@ The pilot used a temporary HTTPS tunnel to the Ubuntu reviewer. Ubuntu could not
 | Edit the criterion after importing a pass | Passed with native classification | Passed. Jira retained the original passing evidence and classified it as stale. |
 | Dispatch from Jira and record the exact returned run | Passed with a simulated provider | Passed. A distinct reference and run were issued for the revised criterion. GitHub and Jira agreed on the successful attempt and commit. |
 | Deny dispatch for a read-only connection | Passed with a simulated provider | Unverified |
-| Late pass after editing the criterion | Passed with immutable reference snapshots and separately with native Kelft classification over authenticated HTTP | Unverified |
+| Late pass after editing the criterion | Passed with immutable reference snapshots and native Kelft classification over authenticated HTTP | Passed. The passing job remained attached to A and was stale against B. The acceptance button was disabled and history remained empty. |
+| Change only the assignee after a verified pass for B | Revision uses the criterion and designated check configuration | Passed. A fresh issue window showed the new assignee and identical current evidence. The panel link opened the successful job's run attempt on GitHub. |
 | Wrong repository, workflow, ref, job or reference | Passed rejection cases | Unverified |
 | Import the same completed attempt twice | Passed with a simulated provider, including a sequence check | Passed. Both imports showed identical evidence and decision. |
 | Failure, skipped/cancelled jobs, rerun, provider outage | Passed with simulated provider responses | Unverified |
 | Record acceptance and reopen the issue | Passed with simulated authorization and conditional storage | Passed in a fresh browser window. The persisted timestamp, reviewer account, revised criterion, revision, effective policy, commit, run, attempt and outcome matched the original decision. |
 | Reject an acceptance after permissions, criterion or project settings change | Passed with simulated authorization and conditional storage | Unverified for the GitHub workflow |
+
+On December 9, 2026, a fresh development issue initially showed missing evidence and empty acceptance history. GitHub recorded the start of the designated job for criterion A at 17:16:31 UTC. Jira had finished saving criterion B by 17:16:54. A direct GitHub API read at 17:17:12 still showed the same job in progress without a completion timestamp. GitHub recorded success at 17:18:34. Importing the completed run showed A's text, revision, commit and attempt alongside B's different current revision.
 
 All ten Forge/domain tests passed on Windows. The HTTP suite passed all six tests with the native compiler on Ubuntu, including authenticated ordering and classification. On Windows the same suite passed four and skipped the two native checks. Forge accepted the development deployment with the remote-origin change approved. The approved Intent retained semantic hash `ab1f41873ff26d749c3e1836d540a52342e83d275cc280bb8aa9311a256ddd65`.
