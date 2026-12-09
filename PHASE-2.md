@@ -74,3 +74,46 @@ The installed version was 3.0.0 on review-ledger-dev.atlassian.net. The signed-i
 | Independent issue and installation histories | Passed with separate simulated issues and installations. | Still unverified live |
 
 For the human handoff, open KAN-1 and refresh the panel after the designated reviewer's role assignment. Check that the run ID matches the ordered-v2 row before recording your decision. Reopen the issue to inspect the saved actor, revision and run ID. The temporary HTTPS reviewer must be available for these actions.
+
+On December 9, Isaac Ekhaguere received the dedicated Review Ledger Reviewer role in My Kanban Space. Jira showed both his existing role and the new role. After refreshing KAN-1, the panel showed current for ordered-v2 run d2b48cbe-3a66-41c4-b900-8adf0b38eb67 with expected and observed [C, A]. Record acceptance was enabled. This verifies the live role assignment and eligibility check.
+
+### Recovering the WSL development reviewer
+
+On December 9 at 02:13 Pacific, Ubuntu upgraded glibc from 2.39-0ubuntu8.9 to 8.13 and PCRE2 from 10.42-4ubuntu2.1 to 2.2. The public endpoint continued to reject unsigned requests with HTTP 401, but the native command failed with K0600 during snapshotting. The process-specific runtime below restored the release's declared host inputs while retaining the installed Ubuntu updates. Run these commands as the development service user in Bash.
+
+```bash
+set -eu
+runtime="$HOME/phase2/reviewer-runtime-8.9"
+lib=/usr/lib/x86_64-linux-gnu
+mkdir -p "$runtime"
+dpkg-deb -x /var/cache/apt/archives/libc6_2.39-0ubuntu8.9_amd64.deb "$runtime"
+pcre=libpcre2-8-0_10.42-4ubuntu2.1_amd64.deb
+curl -fsSL --retry 2 "https://snapshot.ubuntu.com/ubuntu/20261001T000000Z/pool/main/p/pcre2/$pcre" -o "$runtime/$pcre"
+dpkg-deb -x "$runtime/$pcre" "$runtime"
+isolate=(bwrap --bind / / --dev-bind /dev /dev --proc /proc)
+for file in ld-linux-x86-64.so.2 libc.so.6 libpcre2-8.so.0.11.2; do
+  isolate+=(--ro-bind "$runtime$lib/$file" "$lib/$file")
+done
+python3 - <<'PY'
+import hashlib, json, pathlib, stat
+home = pathlib.Path.home()
+pins = json.loads((home / 'phase1/tool/supervisor.json').read_text())['hostBoundary']['inputs']
+for pin in pins:
+    p = pathlib.Path(pin['path'])
+    if p.name in ('ld-linux-x86-64.so.2', 'libc.so.6', 'libpcre2-8.so.0.11.2'):
+        p = home / 'phase2/reviewer-runtime-8.9' / p.relative_to('/')
+    observed = (p.stat().st_size, stat.S_IMODE(p.stat().st_mode), 'sha256:' + hashlib.sha256(p.read_bytes()).hexdigest())
+    if observed != (pin['size'], pin['mode'], pin['sha256']):
+        raise SystemExit(f'Host input mismatch: {p}')
+PY
+isolate+=(-- "$HOME/phase1/tool/bin/kelft")
+wrapper="$runtime/run-kelft"
+{ printf '%s\n' '#!/bin/bash' 'set -eu'; printf 'exec %q ' "${isolate[0]}"; printf '%q ' "${isolate[@]:1}"; printf '%s\n' '"$@"'; } > "$wrapper"
+chmod 700 "$wrapper"
+cd ~/phase2/project
+"$wrapper" doctor --json
+"$wrapper" run review.kelft --project-root . -- newest newest pass
+```
+
+All six input modes, sizes and hashes matched. Doctor returned success and the native decision was current. The adapter was restarted with `KELFT_BIN="$runtime/run-kelft"` and the existing project, app ID, port and tunnel.
+After recovery, reopening KAN-1 showed an empty history, the same newest-first run d2b48cbe-3a66-41c4-b900-8adf0b38eb67 with expected and observed [C, A], a current decision, and an enabled Record acceptance button. The first attempt had left no saved decision.
