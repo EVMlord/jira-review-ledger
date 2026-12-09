@@ -72,7 +72,7 @@ The public Windows x86-64 Kelft v0.1.0-alpha.2 command `kelft check ReviewLedger
 | Empty check lists and missing evidence | Passed over authenticated HTTP with the pinned compiler. Empty All and Any both returned ineligible. |
 | Repository defaults and overrides, repeat import, acceptance retry, stale open view and historical snapshot | Passed with simulated provider, Jira identity and storage. |
 | Installed single-job migration and fresh import | Passed. The development panel displayed the existing run as current after selecting its SHA. Jira dispatched and imported a new passing run for that commit. After recording acceptance and reloading the issue, both the new per-check snapshot and the pre-migration decision were visible. |
-| Mixed-result acceptance and cross-workflow policy via the installed Jira panel | Still unverified pending project-bound GitHub authorization for the additional repository. |
+| Mixed-result acceptance and cross-workflow policy via the installed Jira panel | Passed on December 9, 2026. A fresh issue showed three missing checks. Jira dispatched two workflows on one commit. After import, two jobs were current and one failed. The project default All disabled acceptance. The repository override Any enabled it with the same evidence. After recording acceptance and reloading the issue, history retained the reviewer, timestamp, criterion revision, commit, effective policy, both run attempts and all three outcomes, including the failure. |
 
 Development 6.3.0 was deployed. All 13 Forge/domain tests, seven native-enabled Linux HTTP test groups, and nine standalone Windows CLI checks passed. The Linux broker also evaluated 32 passing checks in one invocation. The real provider runs above used synthetic fixture jobs in a private repository. Their identifiers are omitted.
 
@@ -92,7 +92,7 @@ The pilot used a temporary HTTPS tunnel to the Ubuntu reviewer. Ubuntu could not
 | Change only the assignee after a verified pass for B | Revision uses the criterion and designated check configuration | Passed. A fresh issue window showed the new assignee and identical current evidence. The panel link opened the successful job's run attempt on GitHub. |
 | Wrong repository, workflow, ref, job or reference | Passed rejection cases | Unverified |
 | Import the same completed attempt twice | Passed with a simulated provider, including a sequence check | Passed. Both imports showed identical evidence and decision. |
-| Failure, skipped/cancelled jobs, rerun, provider outage | Passed with simulated provider responses | Unverified |
+| Failure, skipped/cancelled jobs, rerun, provider outage | Passed with simulated provider responses | A deliberately failing job was verified live. Skipped and cancelled jobs, reruns and provider outage remain unverified live. |
 | Record acceptance and reopen the issue | Passed with simulated authorization and conditional storage | Passed in a fresh browser window. The persisted timestamp, reviewer account, revised criterion, revision, effective policy, commit, run, attempt and outcome matched the original decision. |
 | Reject an acceptance after permissions, criterion or project settings change | Passed with simulated authorization and conditional storage | Unverified for the GitHub workflow |
 
