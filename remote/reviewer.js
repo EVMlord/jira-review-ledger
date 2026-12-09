@@ -1,9 +1,17 @@
 import { spawn } from 'node:child_process';
 
 // The project directory contains only the deployed copy of review.kelft.
-export function runReviewer(executable, project, revision) {
+export function runReviewer(executable, project, revision, checked = 'rev-1', outcome = 'pass') {
+  return runSource(executable, project, 'review.kelft', [revision, checked, outcome]);
+}
+
+export function runOrdering(executable, project, revision, candidate) {
+  return runSource(executable, project, 'ordering.kelft', [revision, candidate]);
+}
+
+function runSource(executable, project, source, args) {
   const grouped = process.platform === 'linux';
-  return collect(executable, ['run', 'review.kelft', '--project-root', '.', '--', revision, 'rev-1', 'pass'],
+  return collect(executable, ['run', source, '--project-root', '.', '--', ...args],
     { cwd: project, detached: grouped, windowsHide: true }, 18000);
 }
 

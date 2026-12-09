@@ -8,15 +8,29 @@
   <script defer src="panel.js"></script>
 </head>
 <body>
-  <p><strong>Demo evidence</strong> · The task filter check passed on rev-1.</p>
-  <form>
-    <label for="revision">Requirement under review</label>
-    <select id="revision">
-      <option value="rev-1">Preserve original order (rev-1)</option>
-      <option value="rev-2">Show newest first (rev-2)</option>
+  <fieldset id="controls" disabled>
+    <legend>Task filter review</legend>
+    <label for="requirement">Ordering requirement</label>
+    <select id="requirement">
+      <option value="original">Preserve original order</option>
+      <option value="newest">Show newest first</option>
     </select>
-    <button>Review evidence</button>
-  </form>
-  <p role="status" id="result"></p>
+    <button id="save">Save requirement</button>
+    <p><label for="candidate">Task filter implementation</label>
+      <select id="candidate">
+        <option value="original-v1">Original-order implementation (v1)</option>
+        <option value="ordered-v2">Requirement-aware implementation (v2)</option>
+      </select>
+      <button id="run">Run ordering check</button>
+    </p>
+    <strong id="result"></strong>
+    <pre id="evidence"></pre>
+    <button id="refresh">Refresh evidence</button>
+    <button id="accept" disabled>Record acceptance</button>
+    <h3>Acceptance history</h3>
+    <ul id="history"></ul>
+    <button id="more" hidden>Earlier decisions</button>
+  </fieldset>
+  <p role="status" id="message"></p>
 </body>
 </html>

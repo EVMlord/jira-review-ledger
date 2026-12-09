@@ -4,6 +4,8 @@ A check passed yesterday. Does it still cover the requirement you are reviewing 
 
 Run the standalone Kelft reviewer below without an Atlassian account. The Jira panel sends a labeled demo revision through Forge Remote to the same reviewer. The approved requirements are in [ReviewLedger.kelft](ReviewLedger.kelft). The [Phase 1 setup and evidence](PHASE-1.md) cover local verification, Linux prerequisites, and both results observed on a real Jira issue.
 
+The [Phase 2 workflow](PHASE-2.md) replaces the panel's demo inputs with an issue-scoped ordering requirement, reproducible native task-filter checks, and explicit human acceptance. It includes local verification commands and the live permission and history scenarios.
+
 ## Install the public compiler
 
 Use **Kelft v0.1.0-alpha.2**. The walkthrough below uses Windows x64, PowerShell, and the GitHub CLI (`gh`) for download and attestation verification. Native development uses the extracted compiler directly. Published archives also cover macOS and Linux on x86-64 and ARM64. See the [release assets](https://github.com/kelftlang/kelft/releases/tag/v0.1.0-alpha.2) and the [host prerequisites](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.2/docs/install.md).

@@ -1,0 +1,47 @@
+struct Task {
+    id: string,
+    open: bool,
+    created: i32,
+}
+
+fn filter_open(tasks: Array<Task>, newest_first: bool) -> Array<Task> {
+    let mut matches: Array<Task> = [];
+    for task in tasks {
+        if task.open {
+            array_push::<Task>(inout matches, task);
+            let mut index: i32 = array_len::<Task>(matches) - 1;
+            while newest_first && index > 0 && matches[index - 1].created < task.created {
+                matches[index] = matches[index - 1];
+                matches[index - 1] = task;
+                index = index - 1;
+            }
+        }
+    }
+    return matches;
+}
+
+fn main() -> void {
+    let inputs: Array<string> = args();
+    if array_len::<string>(inputs) != 2 { exit(2); }
+    let requirement: string = inputs[0];
+    let candidate: string = inputs[1];
+    if requirement != "original" && requirement != "newest" { exit(2); }
+    if candidate != "original-v1" && candidate != "ordered-v2" { exit(2); }
+    let tasks: Array<Task> = [
+        Task { id: "A", open: true, created: 1 },
+        Task { id: "B", open: false, created: 2 },
+        Task { id: "C", open: true, created: 3 }
+    ];
+    let matches: Array<Task> = filter_open(tasks, candidate == "ordered-v2" && requirement == "newest");
+    let mut observed: string = "[";
+    for task in matches {
+        if observed != "[" { observed = observed + ","; }
+        observed = observed + "\"" + task.id + "\"";
+    }
+    observed = observed + "]";
+    let mut expected: string = "[\"A\",\"C\"]";
+    if requirement == "newest" { expected = "[\"C\",\"A\"]"; }
+    let mut outcome: string = "fail";
+    if observed == expected { outcome = "pass"; }
+    println("{\"expected\":" + expected + ",\"observed\":" + observed + ",\"outcome\":\"" + outcome + "\"}");
+}

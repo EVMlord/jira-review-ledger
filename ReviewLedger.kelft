@@ -20,4 +20,30 @@ app ReviewLedger {
       then "The panel shows stale and explains that the check covered a different revision."
     }
   }
+
+  feature issueReview {
+    must requirement: "Each issue has one Ordering requirement: preserve original order or show newest first. Only changes to that choice affect its revision."
+    must check: "Run the registered task filter on fixed inputs. Compare its actual output with the expected task order for the revision being checked."
+    must evidence: "Keep each run's identity, check identity, checked revision, outcome, expected order and observed order. Show which requirement the evidence covered."
+    must scope: "Keep evidence and human decisions scoped to the installation and issue."
+    must permission: "At acceptance time the server must verify that the invoking human can access the issue and holds the designated reviewer role for its project."
+    must accept: "Record an explicit acceptance only if the reviewed revision and evidence are still current and the check passed when the decision is recorded."
+    must history: "Record who accepted which revision against which evidence. Retrying the same acceptance records it once. Reopening or editing the issue preserves its history."
+
+    scenario orderingCheck {
+      given "In input order, A is open and oldest, B is closed, and C is open and newest."
+      when "The original-order implementation filters for open tasks under the original-order requirement."
+      then "Expected and observed are [A, C]. The result is current."
+      when "The requirement changes to newest first."
+      then "The earlier pass is stale. Rerunning the same implementation expects [C, A], observes [A, C], and fails."
+      when "The corrected implementation runs against the same newest-first requirement."
+      then "Expected and observed are [C, A]. The result is current and awaits a human decision."
+    }
+
+    scenario concurrentEdit {
+      given "An authorized reviewer has opened current passing evidence."
+      when "Another editor changes the ordering requirement before acceptance is recorded."
+      then "Reject the old acceptance request and leave the decision history unchanged."
+    }
+  }
 }

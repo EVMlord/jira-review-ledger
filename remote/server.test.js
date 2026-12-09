@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateKeyPair, SignJWT } from 'jose';
 import { buildServer } from './server.js';
-import { collect, runReviewer } from './reviewer.js';
+import { collect, runReviewer, runOrdering } from './reviewer.js';
 
 const app = 'ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000001';
 const issuer = 'forge/invocation-token';
@@ -22,16 +22,16 @@ function token(claims = {}, key = keys.privateKey) {
     .setProtectedHeader({ alg: 'RS256' }).sign(key);
 }
 
-async function endpoint(t, review) {
-  const server = buildServer(app, review, keys.publicKey);
+async function endpoint(t, review, ordering) {
+  const server = buildServer(app, review, keys.publicKey, ordering);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
-  const url = 'http://127.0.0.1:' + server.address().port + '/review';
-  return async (jwt, body, type = 'application/json') => {
+  const url = 'http://127.0.0.1:' + server.address().port;
+  return async (jwt, body, type = 'application/json', path = '/review') => {
     const headers = { 'content-type': type };
     if (jwt) headers.authorization = 'Bearer ' + jwt;
-    return fetch(url, { method: 'POST', headers, body });
+    return fetch(url + path, { method: 'POST', headers, body });
   };
 }
 
@@ -45,6 +45,33 @@ test('only authenticated requests for the expected app reach the reviewer', asyn
     assert.equal((await post(jwt, '{"currentRevision":"rev-1"}')).status, 401);
   }
   assert.equal(calls, 0);
+});
+
+test('native ordering and classification over authenticated HTTP', {skip: !process.env.KELFT_BIN}, async t => {
+  const project = await mkdtemp(join(tmpdir(), 'ledger-ordering-'));
+  t.after(() => rm(project, { recursive: true, force: true }));
+  for (const file of ['ordering.kelft', 'review.kelft']) {
+    await copyFile(new URL('../' + file, import.meta.url), join(project, file));
+  }
+  const compiler = process.env.KELFT_BIN;
+  const post = await endpoint(t, (...args) => runReviewer(compiler, project, ...args),
+    (...args) => runOrdering(compiler, project, ...args));
+  async function call(path, input) {
+    const res = await post(await token(), JSON.stringify(input), 'application/json', path);
+    assert.equal(res.status, 200);
+    return res.json();
+  }
+  for (const [currentRevision, candidate, expectedOrder, observed, outcome] of [
+    ['original','original-v1',['A','C'],['A','C'],'pass'],
+    ['newest','original-v1',['C','A'],['A','C'],'fail'],
+    ['newest','ordered-v2',['C','A'],['C','A'],'pass']
+  ]) {
+    assert.deepEqual(await call('/ordering', {currentRevision, candidate}), {expected:expectedOrder, observed, outcome});
+  }
+  for (const [currentRevision, checkedRevision, outcome, status] of [
+    ['original','-','missing','missing'], ['original','original','pass','current'],
+    ['newest','original','pass','stale'], ['newest','newest','fail','failed'], ['newest','newest','pass','current']
+  ]) assert.equal((await call('/classify', {currentRevision,checkedRevision,outcome})).status, status);
 });
 
 test('bounded demo input rejects malformed or caller-supplied evidence', async t => {

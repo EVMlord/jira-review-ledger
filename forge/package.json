@@ -3,13 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@9.15.9",
-  "engines": {"node": "^24.22.1"},
+  "engines": {
+    "node": "^24.22.1"
+  },
   "scripts": {
     "build": "esbuild panel.js --bundle --platform=browser --outfile=static/panel.js",
     "forge": "forge"
   },
   "dependencies": {
-    "@forge/bridge": "7.5.0"
+    "@forge/api": "8.6.0",
+    "@forge/bridge": "7.5.0",
+    "@forge/kvs": "2.1.4",
+    "@forge/resolver": "2.0.2"
   },
   "devDependencies": {
     "@forge/cli": "16.1.0",

@@ -2,11 +2,39 @@ import { createServer } from 'node:http';
 import { isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { parseDecision, runReviewer } from './reviewer.js';
+import { parseDecision, runReviewer, runOrdering } from './reviewer.js';
 
 const forgeKeys = createRemoteJWKSet(new URL('https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json'));
 
-export function buildServer(appId, review, keys = forgeKeys) {
+const requirements = ['original', 'newest'];
+const candidates = ['original-v1', 'ordered-v2'];
+
+function command(path, input) {
+  const count = Object.keys(input).length;
+  if (path === '/review' && count === 1 && ['rev-1', 'rev-2'].includes(input.currentRevision)) {
+    return [input.currentRevision];
+  }
+  if (!requirements.includes(input.currentRevision)) throw new Error();
+  if (path === '/ordering' && count === 2 && candidates.includes(input.candidate)) {
+    return [input.currentRevision, input.candidate];
+  }
+  if (path === '/classify' && count === 3 &&
+      ((requirements.includes(input.checkedRevision) && ['pass', 'fail'].includes(input.outcome)) ||
+       (input.checkedRevision === '-' && input.outcome === 'missing'))) {
+    return [input.currentRevision, input.checkedRevision, input.outcome];
+  }
+  throw new Error();
+}
+
+function parseEvidence(raw) {
+  const value = JSON.parse(raw);
+  if (!value || Object.keys(value).length !== 3 || !['pass','fail'].includes(value.outcome) ||
+      ![value.expected, value.observed].every(list => Array.isArray(list) && list.length <= 3 &&
+        list.every(id => ['A','B','C'].includes(id)))) throw new Error('Invalid check evidence');
+  return value;
+}
+
+export function buildServer(appId, review, keys = forgeKeys, ordering) {
   if (!/^ari:cloud:ecosystem::app\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(appId)) {
     throw new Error('Set REVIEW_LEDGER_APP_ID to the registered Forge app ARI');
   }
@@ -16,7 +44,7 @@ export function buildServer(appId, review, keys = forgeKeys) {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(body));
     }
-    if (req.url !== '/review' || req.method !== 'POST') return reply(404, { error: 'unknown_route' });
+    if (!['/review', '/classify', '/ordering'].includes(req.url) || req.method !== 'POST') return reply(404, { error: 'unknown_route' });
     try {
       const match = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? '');
       if (!match) throw new Error('Missing token');
@@ -30,7 +58,7 @@ export function buildServer(appId, review, keys = forgeKeys) {
     if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
       return reply(415, { error: 'expected_json' });
     }
-    let revision;
+    let args;
     try {
       const chunks = [];
       let size = 0;
@@ -40,15 +68,15 @@ export function buildServer(appId, review, keys = forgeKeys) {
         chunks.push(chunk);
       }
       const input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      revision = input.currentRevision;
-      if (Object.keys(input).length !== 1 || !['rev-1', 'rev-2'].includes(revision)) throw new Error();
+      args = command(req.url, input);
     } catch {
       return reply(400, { error: 'invalid_demo_input' });
     }
     if (active >= 2) return reply(503, { error: 'reviewer_busy' });
     active++;
     try {
-      reply(200, parseDecision(await review(revision)));
+      const result = req.url === '/ordering' ? parseEvidence(await ordering(...args)) : parseDecision(await review(...args));
+      reply(200, result);
     } catch {
       reply(502, { error: 'reviewer_unavailable' });
     } finally { active--; }
@@ -60,6 +88,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (![KELFT_BIN, REVIEW_PROJECT].every(path => path && isAbsolute(path))) {
     throw new Error('Set absolute KELFT_BIN and REVIEW_PROJECT paths');
   }
-  buildServer(REVIEW_LEDGER_APP_ID, revision => runReviewer(KELFT_BIN, REVIEW_PROJECT, revision))
+  buildServer(REVIEW_LEDGER_APP_ID, (...args) => runReviewer(KELFT_BIN, REVIEW_PROJECT, ...args),
+    forgeKeys, (...args) => runOrdering(KELFT_BIN, REVIEW_PROJECT, ...args))
     .listen(8787, '127.0.0.1');
 }

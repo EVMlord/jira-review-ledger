@@ -8,9 +8,18 @@ importers:
 
   .:
     dependencies:
+      '@forge/api':
+        specifier: 8.6.0
+        version: 8.6.0(typescript@5.9.2)
       '@forge/bridge':
         specifier: 7.5.0
         version: 7.5.0(react@18.3.1)(typescript@5.9.2)
+      '@forge/kvs':
+        specifier: 2.1.4
+        version: 2.1.4(typescript@5.9.2)
+      '@forge/resolver':
+        specifier: 2.0.2
+        version: 2.0.2(typescript@5.9.2)
     devDependencies:
       '@forge/cli':
         specifier: 16.1.0
@@ -409,6 +418,22 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@forge/api@8.6.0':
+    resolution: {integrity: sha512-8OqPJSvnodQgE2fv1wQHcBb2Oz4lpZx80jC/ItP1HYPGzM6A8bs0Wn2uADQjua917n+4U04XA8AV4MqBWk34Ig==}
+    peerDependencies:
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@forge/auth@1.0.0':
+    resolution: {integrity: sha512-lEwaTIS9lZAMeuf9TfuP/OyhoJz1SCoIt5ZbgbgPtG3SV/KYdI2qSW6xafnONy0iAaKJo5D3VDBEbm7K1d+qog==}
+    peerDependencies:
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
   '@forge/bridge@7.5.0':
     resolution: {integrity: sha512-fB81HJtQYgcwZvYssprcZDsbwZT+tdLYduSvaBlscVfA0ZoX2661GJnzLVgTnpL+kH8HKWCYyObIdpCtYWwDxA==}
     peerDependencies:
@@ -465,6 +490,14 @@ packages:
 
   '@forge/i18n@1.0.2':
     resolution: {integrity: sha512-Bp7bnyH26yg4uJ84KhLwHXpi0Gc1BKx7AaJO67GvVahlHl8YCDH/ePb0KH77IOb9K/yOmsjaJJ2vK3wY/c/p3A==}
+    peerDependencies:
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@forge/kvs@2.1.4':
+    resolution: {integrity: sha512-jpxeHOoUi+lPVdCz0WMTotVyP1yzatKpp/+h+hqwdriXE7MfLgQhwqZ8y/75Pk7eGEhQIPJiQL5H1jJlnoD7kg==}
     peerDependencies:
       typescript: '>=5.0.0'
     peerDependenciesMeta:
@@ -1805,6 +1838,9 @@ packages:
   he@1.2.0:
     resolution: {integrity: sha512-F/1DnUGPopORZi0ni+CvrCgHQ5FyEAHRLSApuYWMmrbSwoN2Mn/7k+Gl38gJnR7yyDZk6WLXwiGod1JOWNDKGw==}
     hasBin: true
+
+  headers-utils@3.0.2:
+    resolution: {integrity: sha512-xAxZkM1dRyGV2Ou5bzMxBPNLoRCjcX+ya7KSWybQD2KwLphxsapUVK6x/02o7f4VU6GPSXch9vNY2+gkU8tYWQ==}
 
   hidefile@3.0.0:
     resolution: {integrity: sha512-AvJ9joE59PQPGOB78smS63K60KKpTK5GBIagupfK9Hw6zpA0JKba2D9uAnDycaI8/bN30ltHWGZVXIkQ4BU6oA==}
@@ -3527,6 +3563,23 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@forge/api@8.6.0(typescript@5.9.2)':
+    dependencies:
+      '@forge/auth': 1.0.0(typescript@5.9.2)
+      '@forge/egress': 3.0.2(typescript@5.9.2)
+      '@forge/i18n': 1.0.2(typescript@5.9.2)
+      '@forge/manifest': 13.10.0(typescript@5.9.2)
+      '@forge/util': 4.1.0(typescript@5.9.2)
+      headers-utils: 3.0.2
+    optionalDependencies:
+      typescript: 5.9.2
+
+  '@forge/auth@1.0.0(typescript@5.9.2)':
+    dependencies:
+      tslib: 2.9.1
+    optionalDependencies:
+      typescript: 5.9.2
+
   '@forge/bridge@7.5.0(react@18.3.1)(typescript@5.9.2)':
     dependencies:
       '@atlaskit/adf-schema': 56.7.3(react@18.3.1)
@@ -3726,6 +3779,12 @@ snapshots:
   '@forge/i18n@1.0.2(typescript@5.9.2)':
     dependencies:
       lodash: 4.18.1
+    optionalDependencies:
+      typescript: 5.9.2
+
+  '@forge/kvs@2.1.4(typescript@5.9.2)':
+    dependencies:
+      '@forge/api': 8.6.0(typescript@5.9.2)
     optionalDependencies:
       typescript: 5.9.2
 
@@ -5250,6 +5309,8 @@ snapshots:
       function-bind: 1.1.2
 
   he@1.2.0: {}
+
+  headers-utils@3.0.2: {}
 
   hidefile@3.0.0:
     dependencies:

@@ -1,3 +1,5 @@
 body { font: 14px/1.5 system-ui, sans-serif; color-scheme: light dark; margin: 12px; }
-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { font-size: 1.15em; font-weight: 600; margin-bottom: 8px; }
+pre, li { white-space: pre-wrap; overflow-wrap: anywhere; }
 button, select { font: inherit; padding: 4px 8px; }
