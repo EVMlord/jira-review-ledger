@@ -9,8 +9,7 @@ async function review() {
   result.textContent = 'Checking evidence…';
   try {
     const response = await invokeRemote({
-      path: '/review', method: 'POST', body: { currentRevision: revision.value },
-      headers: { 'Content-Type': 'application/json' }
+      path: '/review', method: 'POST', body: { currentRevision: revision.value }
     });
     const decision = response.body;
     if (response.status !== 200 || !decision?.status || !decision.reason) {

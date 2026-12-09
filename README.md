@@ -2,7 +2,7 @@
 
 A check passed yesterday. Does it still cover the requirement you are reviewing today? Review Ledger compares the revision a check covered with the revision under review. Change the requirement and the same passing result becomes stale.
 
-Run the standalone Kelft reviewer below without an Atlassian account. The proposed Jira panel sends a labeled demo revision through Forge Remote to the same reviewer. The approved requirements are in [ReviewLedger.kelft](ReviewLedger.kelft). The [Phase 1 setup and evidence](PHASE-1.md) cover local HTTP verification, Linux prerequisites, and the outstanding installed-panel demonstration.
+Run the standalone Kelft reviewer below without an Atlassian account. The Jira panel sends a labeled demo revision through Forge Remote to the same reviewer. The approved requirements are in [ReviewLedger.kelft](ReviewLedger.kelft). The [Phase 1 setup and evidence](PHASE-1.md) cover local verification, Linux prerequisites, and both results observed on a real Jira issue.
 
 ## Install the public compiler
 

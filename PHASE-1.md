@@ -16,7 +16,10 @@ The issue panel starts with “Preserve original order” on rev-1. Switching to
 | Linux host rehearsal | Ubuntu 26.04 x86-64 on WSL2, kernel 6.18.33.2, bubblewrap 0.11.1 | Failed before native execution. User namespace and bind-mount probe passed. Both doctor and broker probe reported `K0600: pinned bundle file type, mode or size changed`. Preserving extraction modes gave the same result. A stock Ubuntu 24.04 Docker container also denied unprivileged `unshare --user true`. |
 | Ubuntu 24.04.5 native rehearsal | WSL2 x86-64, kernel 6.18.33.2-microsoft-standard-WSL2, user `reviewledger` (UID 1000), bubblewrap 0.9.0-1ubuntu0.3, glibc 2.39-0ubuntu8.9 | Passed. Doctor exited 0 in 671 ms. Both commands exited 0 and matched the full JSON shown in the README. Original order returned current in 11,307 ms. Newest first returned stale in 11,198 ms. |
 | Ubuntu 24.04.5 HTTP rehearsal | Same Linux user and compiler, Node 24.22.1, pnpm 9.15.9, loopback HTTP, locally signed token | Passed all five tests with zero skips. HTTP 200 with the exact current and stale decisions in 11,309 ms and 11,213 ms respectively. |
-| Installed panel returns both decisions and records no acceptance | Real Jira installation, real Forge invocation tokens, reachable HTTPS Linux host | Still unverified. No site or remote was deployed during the rehearsal. End-to-end Jira latency is outstanding. |
+| Public HTTPS authentication boundary | Cloudflare Quick Tunnel to the Ubuntu 24.04.5 adapter | Passed. A tokenless `POST /review` returned HTTP 401 and `{"error":"unauthorized"}` through both loopback and public HTTPS. |
+| Development deployment and Jira installation | Source `18c3f75`, Forge CLI 16.1.0, app version 2.0.0, site `review-ledger-dev.atlassian.net` | Passed. Forge lint found no issues. After installation, `forge install list` showed development, Jira, major version 2, up-to-date. |
+| Installed panel, original order | Signed-in Edge on KAN-1, development 2.1.0, fresh **Review evidence** request | Passed in approximately 12.02 s. Displayed “current — The check passed for the current requirement revision.” |
+| Installed panel, newest first | Same panel and same rev-1 passing evidence, automatic request on selection change | Passed in approximately 11.92 s. Displayed “stale — The check covered a different requirement revision.” Both interactions used the read-only review operation. |
 | Authorized human accepts / unauthorized user denied / concurrent edit invalidates acceptance | Phase 2, real issue and users with owner-approved permissions | Still unverified. |
 
 The exact declarations checked together were `app`, `intent`, `behavior`, `feature`, seven labeled `must` clauses and a named nested `scenario` containing `given`, `and`, `when` and `then`. The external tests above do not write Kelft ledger events. [Pinned Intent grammar](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.2/spec/intent-v0.2.md)
@@ -136,6 +139,19 @@ review.example.com {
 A `POST /review` without a bearer token should return 401 through the public URL. Forge sends the panel's demo revision and an invocation token. The adapter verifies its signature with Atlassian's commercial-cloud JWKS, issuer, audience, time claims and signed app ID. It requests no Jira OAuth tokens, invokes only the configured executable and source, and stores no decisions. [Forge Remote verification](https://developer.atlassian.com/platform/forge/remote/essentials/)
 
 ## Install and demonstrate
+
+The Phase 1 live demonstration completed on December 9, 2026. Development 2.0.0 initially displayed “Review unavailable.” Forge sent the media type twice (`application/json, application/json`) and the authenticated adapter returned 415. Development 2.1.0 used source `18c3f75` plus the panel change removing the explicit Content-Type header. Forge supplied the header for the JSON body. The remote ran the original adapter and native reviewer.
+
+On KAN-1, the Edge accessibility tree exposed the installed panel under **View app actions → Review Ledger**. For each timed interaction a stopwatch covered activation, the visible “Checking evidence…” state, and detection of the final rendered text. The observations were 12,019 ms and 11,921 ms respectively, including accessibility polling overhead. The temporary tunnel and local adapter were stopped after both results appeared. Repeating the live check requires a reachable remote and the corresponding origin in the deployment.
+
+On December 9, 2026, the WSL copies of the adapter and reviewer matched the clean checkout at `18c3f75`. The unprivileged adapter used the verified public Linux Kelft v0.1.0-alpha.2 and registered app ID `ari:cloud:ecosystem::app/3c2506fb-cb89-47ee-8aaf-3acb1f0da9a7`. With the adapter running on loopback, the rehearsal used the following ingress commands in separate terminals. Each Quick Tunnel session assigns a temporary HTTPS origin.
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:8787 --no-autoupdate
+curl -sS -X POST -w ' %{http_code}\n' "$REVIEW_LEDGER_REMOTE_URL/review"
+```
+
+The Linux x86-64 cloudflared 2026.12.0 binary matched the SHA-256 digest published on its GitHub release. The deployment commands below targeted the development environment. The initial installation list was empty, and the final installation ID was `d5ed833d-8e2c-43bb-8e46-c611660a3625`. Refresh [KAN-1](https://review-ledger-dev.atlassian.net/jira/browse/KAN-1) after installation to load the issue panel.
 
 In PowerShell from the checkout, replace the three example values with the assigned app ARI, working HTTPS origin, and development-site hostname.
 
