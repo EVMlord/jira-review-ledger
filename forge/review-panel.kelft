@@ -1,0 +1,29 @@
+import "./selfhost/json.kelft" as json;
+import "./bridge.kelft" as bridge;
+
+fn main() -> void {
+    let frame: json::Value = json::parse(args()[0]);
+    let event: json::Value = json::field(frame, "event");
+    let kind: string = json::string(json::field(event, "type"));
+    let mut text: string = "";
+    let mut pending: bool = false;
+
+    if kind == "review" {
+        text = "Reviewing evidence…";
+        pending = true;
+
+    } else if kind == "decision" {
+        let value: json::Value = json::field(event, "data");
+        text = json::string(json::field(value, "status")) + " — " + json::string(json::field(value, "reason"));
+    } else if kind == "error" {
+        text = "Review unavailable. Select Review evidence to retry.";
+    }
+    let render: json::Value = bridge::render(bridge::Render { text:text, pending:pending });
+    let mut ordered: Array<json::Value> = [render];
+    if pending {
+        array_push::<json::Value>(inout ordered, bridge::invoke(bridge::Invoke { action:"reviewEvidence" }));
+    }
+    let mut result: json::Value = json::parse("{\"schemaVersion\":\"0.2\",\"state\":{}}");
+    result = json::set(result, "commands", json::Value::Array(ordered));
+    println(json::canonical(result));
+}

@@ -9,6 +9,10 @@ export function runOrdering(executable, project, revision, candidate) {
   return runSource(executable, project, 'ordering.kelft', [revision, candidate]);
 }
 
+export function runClassifyHttp(executable, project, ...args) {
+  return runSource(executable, project, 'classify-http.kelft', args);
+}
+
 export function runPolicy(executable, project, ...args) {
   return runSource(executable, project, 'policy.kelft', args);
 }

@@ -1,12 +1,12 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { beginLink, finishLink, publisherCredentials } from './link.mjs';
+import { reviewContext, decide, canImport, referenceMatches, acceptance as eligibility, alreadyRecorded } from './rules.mjs';
 import { ledger } from './ledger.mjs';
 import { connect, runNumber, settings, verifyRun } from './github.mjs';
 import { configureChecks, policyReview } from './policy.mjs';
 
 const changed = 'Review changed. Refresh and review the current evidence.';
 const ensure = (condition, message) => { if (!condition) throw new Error(message); };
-const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const stamp = () => new Date().toISOString();
 const insert = {keyPolicy:'FAIL_IF_EXISTS'};
 
@@ -16,23 +16,20 @@ export async function teamReview({ store, records, project, issue, actor, author
   const [projectState, state] = await Promise.all([projectLog.latest(), log.latest()]);
   const repositories = projectState.repositories ?? (projectState.config ? [projectState.config] : []);
   const legacyRepoId = projectState.legacyRepoId ?? projectState.config?.repoId;
-  const repoId = state.repoId ?? (state.seq ? legacyRepoId : undefined) ?? (repositories.length === 1 ? repositories[0].repoId : undefined);
+  const repoId = decide('repository', {selected:state.repoId, historical:Boolean(state.seq),
+    legacy:legacyRepoId, ids:repositories.map(c => c.repoId)}) ?? undefined;
   const cfg = repositories.find(c => c.repoId === repoId);
   const repositoryOptions = repositories.map(({repoId,repo}) => ({repoId,repo}));
-  const policy = cfg && (cfg.override === 'inherit' ? cfg.projectPolicy : cfg.override);
+  const {policy, revision} = reviewContext(cfg, state.criterion);
   const secretKey = id => 'gh-secret:' + project + ':' + id;
   const bindingKey = ref => 'gh-run:' + project + ':' + issue + ':' + ref;
-  const revision = state.criterion && cfg ? digest([state.criterion,cfg.repoId,cfg.workflowId,cfg.job,cfg.branch]) : null;
   const evidence = state.evidence;
   const provider = async (write, workflow = cfg) => {
     ensure(cfg.githubAdminId && cfg.appId === publisher.GITHUB_APP_ID, 'A project administrator must verify the GitHub connection.');
     return connect(fetcher, {...cfg,...workflow}, publisherCredentials(publisher, cfg.installation), write);
   };
-  const awaitingRun = state.referenceRevision === revision && state.reference !== evidence?.reference;
-  const classify = () => {
-    const outcome = awaitingRun ? 'missing' : evidence?.outcome ?? 'missing';
-    return native('/classify', {currentRevision:revision, checkedRevision:outcome === 'missing' ? '-' : evidence.revision,outcome});
-  };
+  const classify = () => native('/classify', decide('classificationInput', {revision,
+    referenceRevision:state.referenceRevision, reference:state.reference, evidence}));
   const append = (updates, operation) => log.append(state, {...state,repoId, ...updates, actor, request:randomUUID(), operation});
 
   if (p.action === 'history') {
@@ -93,7 +90,7 @@ export async function teamReview({ store, records, project, issue, actor, author
     if (p.text.trim() !== state.criterion) await append({criterion:p.text.trim()}, 'criterion');
     return;
   }
-  if (cfg.checks) return policyReview({cfg,repositoryOptions,log,records,store,project,issue,state,actor,policy,provider,
+  if (cfg.checks) return policyReview({cfg,repositoryOptions,log,records,store,project,issue,state,actor,policy,revision,provider,
     projectLog,projectState,append,authorize,capabilities,native,bindingKey},p);
   ensure(revision, 'Save a criterion first.');
   if (p.action === 'reference' || p.action === 'dispatch') {
@@ -116,7 +113,7 @@ export async function teamReview({ store, records, project, issue, actor, author
     const ref = /^Review Ledger (rl-([1-9]\d{0,14})-[a-f0-9-]{36}) refs\/heads\//.exec(meta.display_title);
     ensure(ref, 'This run has no Review Ledger reference.');
     const issued = await log.get(Number(ref[2]));
-    ensure(issued?.reference === ref[1] && issued.referenceConfig === cfg.id, 'Reference belongs to a different configuration or issue.');
+    ensure(referenceMatches(issued, ref[1], cfg.id), 'Reference belongs to a different configuration or issue.');
     const found = await verifyRun(client.get,cfg,ref[1],id,meta);
     const binding = bindingKey(ref[1]);
     if (await store.get(binding) !== id) {
@@ -125,7 +122,7 @@ export async function teamReview({ store, records, project, issue, actor, author
     }
     const next = {...found, revision:issued.referenceRevision, criterion:issued.referenceCriterion, issued:Number(ref[2])};
     if (evidence) {
-      ensure(next.issued > evidence.issued || (next.id === evidence.id && next.attempt >= evidence.attempt), 'A newer observation is already selected.');
+      ensure(canImport(evidence, next), 'A newer observation is already selected.');
       if (JSON.stringify(next) === JSON.stringify(evidence)) return;
     }
     await authorize('edit');
@@ -133,23 +130,22 @@ export async function teamReview({ store, records, project, issue, actor, author
     return;
   }
   ensure(p.action === 'accept', 'Unknown team review action.');
-  ensure(evidence?.outcome === 'pass' && p.runId === evidence.id && p.attempt === evidence.attempt,
-    'Acceptance requires the current passing run.');
+  const facts = {authorized:true, workflow:'legacy', selected:evidence && [evidence.id,evidence.attempt],
+    reviewed:[p.runId,p.attempt], eligible:evidence?.outcome === 'pass'};
+  eligibility(facts);
   const [decision,current] = await Promise.all([classify(),
     provider(false).then(client => verifyRun(client.get,cfg,evidence.reference,evidence.id))]);
-  ensure(decision.status === 'current', 'Acceptance requires the current passing run.');
-  ensure(current.outcome === 'pass' && current.attempt === evidence.attempt &&
-    current.sha === evidence.sha && current.jobId === evidence.jobId, 'GitHub evidence changed. Import the latest attempt.');
-  await authorize('accept');
-  for (let cursor = state.lastAcceptance; cursor;) {
-    const {acceptance:prior} = await log.get(cursor);
-    if (prior.evidence.id !== evidence.id || prior.evidence.attempt !== evidence.attempt ||
-      prior.revision !== revision || prior.config.id !== cfg.id) break;
-    if (prior.actor === actor) return;
-    cursor = prior.previous;
+  const reviewed = {...facts, eligible:decision.status === 'current', observations:[{recorded:evidence,fresh:current}]};
+  eligibility(reviewed);
+  const identity = a => [a.evidence.id, a.evidence.attempt, a.revision, a.config.id];
+  const duplicate = await alreadyRecorded(log, state.lastAcceptance, identity({evidence,revision,config:cfg}), actor, identity);
+  if (eligibility({...reviewed, alreadyRecorded:duplicate}) === 'already-recorded') {
+    await authorize('accept');
+    return;
   }
   const acceptance = {actor,at:stamp(),revision,criterion:state.criterion,config:cfg,policy,evidence,previous:state.lastAcceptance};
   // The next project slot must still be empty when the issue decision is written.
   const next = state.seq + 1;
+  await authorize('accept');
   await records.accept(projectLog.key(projectState.seq+1), log.key(next), {...state,seq:next,lastAcceptance:next,acceptance});
 }

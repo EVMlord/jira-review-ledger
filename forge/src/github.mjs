@@ -1,3 +1,4 @@
+import {decide} from './rules.mjs';
 import { createSign } from 'node:crypto';
 
 const apiVersion = '2026-03-10';
@@ -69,16 +70,17 @@ export async function verifyJobs(get, config, reference, id, names, metadata, al
   requireValue(numberId(id), 'Invalid workflow run.');
   const path = '/actions/runs/' + id;
   const r = metadata ?? await get(path);
-  requireValue(r.id === id && r.repository?.id === config.repoId && r.head_repository?.id === config.repoId &&
-    r.workflow_id === config.workflowId && r.event === 'workflow_dispatch' && r.head_branch === config.branch &&
-    r.path === '.github/workflows/' + config.workflow && r.display_title === 'Review Ledger ' + reference + ' refs/heads/' + config.branch &&
+  requireValue(decide('run', {id, reference,
+    config:{repoId:config.repoId,workflowId:config.workflowId,workflow:config.workflow,branch:config.branch},
+    run:{id:r.id, repoId:r.repository?.id, headRepoId:r.head_repository?.id, workflowId:r.workflow_id,
+      event:r.event, branch:r.head_branch, path:r.path, title:r.display_title}}) &&
     /^[a-f0-9]{40}$/.test(r.head_sha) && numberId(r.run_attempt), 'Run does not match the designated repository, workflow, ref or review reference.');
   const [tags,lineage] = await Promise.all([
     get('/git/matching-refs/tags/' + config.branch.split('/').map(segment).join('/')),
     get('/compare/' + r.head_sha + '...' + segment(config.branch) + '?per_page=1')
   ]);
   requireValue(Array.isArray(tags) && !tags.some(tag => tag.ref === 'refs/tags/' + config.branch), 'Ambiguous branch and tag name.');
-  requireValue(['identical','ahead'].includes(lineage.status), 'The run commit is outside the trusted branch history.');
+  requireValue(decide('lineage',{ambiguous:false,status:lineage.status}), 'The run commit is outside the trusted branch history.');
   const matches = [];
   for (let page = 1; ; page++) {
     const data = await get(path + '/attempts/' + r.run_attempt + '/jobs?per_page=100&page=' + page);
@@ -86,15 +88,16 @@ export async function verifyJobs(get, config, reference, id, names, metadata, al
     matches.push(...data.jobs.filter(job => names.includes(job.name)));
     if (page * 100 >= data.total_count) break;
   }
-  if (!allowMissing && !matches.length && r.status !== 'completed') throw new Error('The designated job has not started yet. Verify the run again later.');
   return names.map(name => {
     const jobs = matches.filter(job => job.name === name);
-    if (!jobs.length && allowMissing) {
+    const selection = decide('jobSelection', {count:jobs.length, allowMissing, status:r.status});
+    if (selection === 'pending') throw new Error('The designated job has not started yet. Verify the run again later.');
+    if (selection === 'missing') {
       return {id,attempt:r.run_attempt,sha:r.head_sha,jobId:null,job:name,repository:config.repo,reference,
         url:'https://github.com/'+config.repo+'/actions/runs/'+id+'/attempts/'+r.run_attempt,
         conclusion:'missing',workflowConclusion:r.conclusion ?? 'pending',outcome:'missing'};
     }
-    requireValue(jobs.length === 1, 'Expected exactly one designated job in this attempt.');
+    requireValue(selection === 'matched', 'Expected exactly one designated job in this attempt.');
     return observation(config, reference, r, jobs[0]);
   });
 }
@@ -102,10 +105,8 @@ export async function verifyJobs(get, config, reference, id, names, metadata, al
 function observation(config, reference, r, j) {
   const id = r.id;
   requireValue(j.run_id === id && j.head_sha === r.head_sha && numberId(j.id), 'Job identity mismatch.');
-  const finished = r.status === 'completed' && j.status === 'completed';
-  const evaluated = finished && ['success','failure'].includes(r.conclusion);
+  const decision = decide('outcome', {runStatus:r.status, jobStatus:j.status, runConclusion:r.conclusion, jobConclusion:j.conclusion});
   return { id, attempt:r.run_attempt, sha:r.head_sha, jobId:j.id, job:j.name, repository:config.repo,
     reference, url:'https://github.com/' + config.repo + '/actions/runs/' + id + '/attempts/' + r.run_attempt,
-    conclusion:finished ? j.conclusion : 'pending', workflowConclusion:r.conclusion ?? 'pending',
-    outcome:evaluated && j.conclusion === 'success' ? 'pass' : evaluated && j.conclusion === 'failure' ? 'fail' : 'missing' };
+    conclusion:decision.conclusion, workflowConclusion:r.conclusion ?? 'pending', outcome:decision.outcome };
 }

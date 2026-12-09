@@ -31,7 +31,16 @@ The publisher enables Device Flow on the GitHub App and sets GITHUB_APP_ID, GITH
 4. **All** requires every designated check to have a current pass. **Any** requires one current pass. Neither permits acceptance with zero checks. The panel retains the other checks in the review, including failures and missing evidence. The native policy evaluator compares both the criterion revision and the full SHA.
 5. Record an authorized acceptance and reopen the issue. The history contains the selected commit, effective policy and source, reviewer, and the complete set of check observations used in the decision.
 
-An existing single-job connection keeps the original reviewer path until a project administrator selects **Save checks and policy**. An existing single job retains its criterion revision when its designation is preserved. Deploy `policy.kelft` alongside `review.kelft` and `ordering.kelft` in the native reviewer's project directory.
+An existing single-job connection keeps the original reviewer path until a project administrator selects **Save checks and policy**. An existing single job retains its criterion revision when its designation is preserved. Deploy `classify-http.kelft` and `policy.kelft` alongside `review.kelft` and `ordering.kelft` in the native reviewer's project directory.
+
+## Installed Kelft verification
+
+On December 9, 2026, the development installation used its authenticated Forge resolver to execute Kelft WebAssembly under the existing Custom UI script policy. The native reviewer remained behind Forge Invocation Token validation.
+
+- On KAN-6 the ordering check passed. After changing the requirement to newest-first, **Review evidence** classified the same original-order run `939235e6-633f-4aa8-85bb-46052cc17c7c` as stale. The native CLI returned the same reason. [Ordering rehearsal](https://review-ledger-dev.atlassian.net/browse/KAN-6)
+- On KAN-5, development version 7.3.0 rendered audit as current, negative as failed and unit as current for commit `7f75420505cf69cd2a0aa1a8fe2ba54f019430be`. The repository's Any override permitted acceptance. The prior acceptance retained its policy, commit and all three check states. Replaying the same observations with the public compiler returned `{"eligible":true,"states":["current","failed","current"]}`. [Multi-check rehearsal](https://review-ledger-dev.atlassian.net/browse/KAN-5)
+
+The Windows verification ran 18 domain and resolver tests and eight HTTP and native integration tests. A local clean checkout built from the implementation snapshot, a fresh pnpm store, the public Windows alpha.2 executable and its public source tag reproduced the panel Wasm, both resolver images and both browser bundles byte for byte.
 
 ## Run and verify
 

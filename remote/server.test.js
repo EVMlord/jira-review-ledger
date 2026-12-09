@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
-import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateKeyPair, SignJWT } from 'jose';
 import { buildServer } from './server.js';
-import { collect, runReviewer, runOrdering, runPolicy } from './reviewer.js';
+import { collect, runReviewer, runOrdering, runPolicy, runClassifyHttp } from './reviewer.js';
+import { execute } from '../packages/kelft-forge/worker.mjs';
 
 const app = 'ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000001';
 const issuer = 'forge/invocation-token';
@@ -22,8 +23,8 @@ function token(claims = {}, key = keys.privateKey) {
     .setProtectedHeader({ alg: 'RS256' }).sign(key);
 }
 
-async function endpoint(t, review, ordering, policy) {
-  const server = buildServer(app, review, keys.publicKey, ordering, policy);
+async function endpoint(t, review, ordering, policy, classifyHttp) {
+  const server = buildServer(app, review, keys.publicKey, ordering, policy, classifyHttp);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -50,12 +51,13 @@ test('only authenticated requests for the expected app reach the reviewer', asyn
 test('native ordering and classification over authenticated HTTP', {skip: !process.env.KELFT_BIN}, async t => {
   const project = await mkdtemp(join(tmpdir(), 'ledger-ordering-'));
   t.after(() => rm(project, { recursive: true, force: true }));
-  for (const file of ['ordering.kelft', 'review.kelft']) {
+  for (const file of ['ordering.kelft', 'review.kelft', 'classify-http.kelft']) {
     await copyFile(new URL('../' + file, import.meta.url), join(project, file));
   }
   const compiler = process.env.KELFT_BIN;
   const post = await endpoint(t, (...args) => runReviewer(compiler, project, ...args),
-    (...args) => runOrdering(compiler, project, ...args));
+    (...args) => runOrdering(compiler, project, ...args), undefined,
+    (...args) => runClassifyHttp(compiler, project, ...args));
   async function call(path, input) {
     const res = await post(await token(), JSON.stringify(input), 'application/json', path);
     assert.equal(res.status, 200);
@@ -73,12 +75,47 @@ test('native ordering and classification over authenticated HTTP', {skip: !proce
     ['newest','original','pass','stale'], ['newest','newest','fail','failed'], ['newest','newest','pass','current'],
     ['a'.repeat(64),'a'.repeat(64),'pass','current'], ['b'.repeat(64),'a'.repeat(64),'pass','stale']
   ]) assert.equal((await call('/classify', {currentRevision,checkedRevision,outcome})).status, status);
+  const invalid = await post(await token(), JSON.stringify({currentRevision:'original',checkedRevision:'-',outcome:'pass'}), 'application/json', '/classify');
+  assert.equal(invalid.status, 400);
+  assert.deepEqual(await invalid.json(), {error:'invalid_demo_input'});
+});
+
+test('Review evidence renders the same decision as the public CLI', {
+  skip: !process.env.KELFT_BIN || !process.env.REVIEW_PANEL_WASM
+}, async t => {
+  const project = await mkdtemp(join(tmpdir(), 'ledger-roundtrip-'));
+  t.after(() => rm(project, {recursive:true, force:true}));
+  for (const file of ['review.kelft', 'classify-http.kelft']) {
+    await copyFile(new URL('../' + file, import.meta.url), join(project, file));
+  }
+  const binary = await readFile(process.env.REVIEW_PANEL_WASM);
+  const dispatch = event => execute(binary, {schemaVersion:'0.2', state:{}, event});
+  const compiler = process.env.KELFT_BIN;
+  const post = await endpoint(t, undefined, undefined, undefined, (...args) => runClassifyHttp(compiler, project, ...args));
+  for (const [currentRevision, status] of [['original','current'], ['newest','stale']]) {
+    const request = await dispatch({type:'review'});
+    assert.equal(request.commands[0].pending, true);
+    assert.deepEqual(request.commands[1], {type:'invoke', action:'reviewEvidence'});
+    const response = await post(await token(), JSON.stringify({currentRevision, checkedRevision:'original', outcome:'pass'}), 'application/json', '/classify');
+    assert.equal(response.status, 200);
+    const decision = await response.json();
+    const cli = JSON.parse(await runReviewer(compiler, project, currentRevision, 'original', 'pass'));
+    assert.deepEqual(decision, cli);
+    assert.equal(cli.status, status);
+    const result = await dispatch({type:'decision', data:decision});
+    assert.deepEqual(result.commands, [{type:'render', pending:false, text:cli.status + ' — ' + cli.reason}]);
+  }
+  const failure = await dispatch({type:'error'});
+  assert.equal(failure.commands[0].pending, false);
+  assert.match(failure.commands[0].text, /retry/);
 });
 
 test('native policy over authenticated HTTP', {skip: !process.env.KELFT_BIN}, async t=>{
   const project=await mkdtemp(join(tmpdir(),'ledger-policy-'));
   t.after(()=>rm(project,{recursive:true,force:true}));
-  await copyFile(new URL('../policy.kelft',import.meta.url),join(project,'policy.kelft'));
+  for (const file of ['policy.kelft', 'review.kelft']) {
+    await copyFile(new URL('../' + file, import.meta.url), join(project, file));
+  }
   const post=await endpoint(t,null,null,(...args)=>runPolicy(process.env.KELFT_BIN,project,...args));
   for (const [policy,observations,eligible,states] of [
     ['All',[],false,[]],['Any',[],false,[]],

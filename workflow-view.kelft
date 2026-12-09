@@ -1,0 +1,163 @@
+import "./selfhost/json.kelft" as j;
+
+fn t(value:string) -> j::Value { return j::Value::Text(value); }
+fn b(value:bool) -> j::Value { return j::Value::Bool(value); }
+fn f(value:j::Value,key:string) -> j::Value { return j::field(value,key); }
+fn label(value:j::Value) -> string {
+    if j::is_string(value) { return j::string(value); }
+    return j::canonical(value);
+}
+fn str(value:j::Value,key:string) -> string { return label(f(value,key)); }
+fn present(value:j::Value) -> bool { return value != j::Value::Null() && value != t(""); }
+fn named(value:string) -> string {
+    if value == "original" { return "Preserve original order"; }
+    return "Show newest first";
+}
+fn put(inout commands:Array<j::Value>,id:string,property:string,value:j::Value) -> void {
+    let mut op:j::Value = j::set(j::parse("{}"),"id",t(id));
+    op=j::set(op,"property",t(property));
+    array_push::<j::Value>(inout commands,j::set(op,"value",value));
+}
+fn order_text(values:j::Value) -> string {
+    let mut body:string="";
+    for item in j::array(values) {
+        if body != "" { body=body+", "; }
+        body=body+label(item);
+    }
+    return "["+body+"]";
+}
+fn decision_text(value:j::Value) -> string { return str(value,"status")+" — "+str(value,"reason"); }
+pub fn ordering(view:j::Value) -> j::Value {
+    let mut ops:Array<j::Value> =[];
+    put(inout ops,"requirement","value",f(view,"requirement"));
+    put(inout ops,"result","text",t(decision_text(f(view,"decision"))));
+    let run:j::Value=f(view,"run");
+    let mut evidence:string="";
+    if present(run) {
+        evidence="Checked requirement: "+named(str(run,"revision"))+"\nCheck: "+str(run,"check")+" / "+str(run,"candidate")
+            +"\nRun: "+str(run,"id")+" at "+str(run,"at")+"\nExpected: "+order_text(f(run,"expected"))+"\nObserved: "+order_text(f(run,"observed"));
+    }
+    put(inout ops,"evidence","text",t(evidence));
+    let controls:Array<string> = ["requirement","save","run"];
+    for id in controls { put(inout ops,id,"disabled",b(!j::boolean(f(view,"canEdit")))); }
+    put(inout ops,"accept","disabled",b(!j::boolean(f(view,"canAccept")) || str(f(view,"decision"),"status")!="current"));
+    return j::Value::Array(ops);
+}
+fn describe(e:j::Value) -> string {
+    return str(e,"repository")+" / "+str(e,"job")+" · "+str(e,"sha")+" · run "+str(e,"id")+", attempt "+str(e,"attempt");
+}
+fn check_line(row:j::Value) -> string {
+    let mut line:string=str(row,"workflow")+" / "+str(row,"job")+"\n"+str(row,"status");
+    let e:j::Value=f(row,"evidence");
+    if present(e) {
+        line=line+"\n"+str(e,"criterion")+"\nChecked revision "+str(e,"revision")+"\n"+describe(e)+"\n"+str(e,"conclusion");
+    }
+    return line;
+}
+fn option(value:j::Value,title:j::Value,selected:bool) -> j::Value {
+    let mut item:j::Value=j::set(j::parse("{}"),"value",value);
+    item=j::set(item,"title",title);
+    return j::set(item,"selected",b(selected));
+}
+pub fn team(view:j::Value) -> j::Value {
+    let mut ops:Array<j::Value> =[];
+    let cfg:j::Value=f(view,"config");
+    let can_edit:bool=j::boolean(f(view,"canEdit"));
+    let admin:bool=j::boolean(f(view,"canConfigure"));
+    let repos:Array<j::Value> =j::array(f(view,"repositories"));
+    put(inout ops,"repository-choice","hidden",b(!can_edit || present(f(view,"criterion")) || array_len::<j::Value>(repos)<2));
+    let mut options:Array<j::Value> =[];
+    for repo in repos {
+        array_push::<j::Value>(inout options,option(f(repo,"repoId"),f(repo,"repo"),f(repo,"repoId")==f(cfg,"repoId")));
+    }
+    put(inout ops,"repository","options",j::Value::Array(options));
+    put(inout ops,"checks-form","hidden",b(!present(cfg) || !admin));
+    put(inout ops,"setup","hidden",b(!admin));
+    put(inout ops,"team-work","hidden",b(!present(cfg)));
+    if !present(cfg) {
+        put(inout ops,"connection","text",t("A Jira project administrator can connect a repository and designate its check."));
+        return j::Value::Array(ops);
+    }
+    let multi:bool=j::is_array(f(cfg,"checks"));
+    let mut checks:Array<j::Value> =[cfg];
+    if multi { checks=j::array(f(cfg,"checks")); }
+    let mut lines:string="";
+    let mut ids:Map<string,bool> =map_new::<string,bool>();
+    let mut workflows:Array<j::Value> =[];
+    for check in checks {
+        if lines!="" { lines=lines+"\n"; }
+        lines=lines+str(check,"workflow")+" "+str(check,"job");
+        let key:string=str(check,"workflowId");
+        match map_get::<string,bool>(ids,key) {
+            Option::None=>{
+                array_push::<j::Value>(inout workflows,option(f(check,"workflowId"),f(check,"workflow"),false));
+                map_set::<string,bool>(inout ids,key,true);
+            },
+            Option::Some(already)=>{},
+        }
+    }
+    put(inout ops,"checks","value",t(lines));
+    put(inout ops,"project-default","value",f(cfg,"projectPolicy"));
+    put(inout ops,"repo-override","value",f(cfg,"override"));
+    put(inout ops,"commit-controls","hidden",b(!multi));
+    let mut source:string="repository override";
+    if str(cfg,"override")=="inherit" { source="project default"; }
+    let policy:string=str(view,"policy")+" ("+source+")";
+    let mut connection:string=str(cfg,"repo")+" · "+str(cfg,"branch")+" · "+str(cfg,"workflow")+" · "+str(cfg,"job")+" · Policy "+policy;
+    if multi {
+        connection=str(cfg,"repo")+" / "+str(cfg,"branch")+" / "+policy;
+        let mut commit:string="";
+        if present(f(view,"commit")) { commit=str(view,"commit"); }
+        put(inout ops,"commit-sha","value",t(commit));
+        put(inout ops,"selected-workflow","options",j::Value::Array(workflows));
+    }
+    put(inout ops,"connection","text",t(connection));
+    let fields:Array<string> = ["repo","branch","workflow","job","projectPolicy","override"];
+    for key in fields {
+        put(inout ops,"connection-form","field",option(t(key),f(cfg,key),false));
+    }
+    put(inout ops,"connection-form","checkbox",option(t("dispatch"),f(cfg,"dispatch"),false));
+    put(inout ops,"criterion","value",f(view,"criterion"));
+    put(inout ops,"criterion","disabled",b(!can_edit));
+    put(inout ops,"dispatch","hidden",b(!j::boolean(f(cfg,"dispatch"))));
+    let mut issued:string="";
+    if present(f(view,"reference")) { issued="Issued reference: "+str(view,"reference"); }
+    put(inout ops,"issued","text",t(issued));
+    if present(f(view,"runId")) { put(inout ops,"run-url","value",t("https://github.com/"+str(cfg,"repo")+"/actions/runs/"+str(view,"runId"))); }
+    let e:j::Value=f(view,"evidence");
+    let mut details:string="";
+    if present(e) { details="Checked criterion: "+str(e,"criterion")+"\nChecked revision: "+str(e,"revision")+"\nCurrent revision: "+str(view,"revision")+"\n"+describe(e)+"\nDesignated job: "+str(e,"conclusion"); }
+    put(inout ops,"details","text",t(details));
+    put(inout ops,"open-run","hidden",b(!present(e)));
+    let mut summary:string="Save a criterion to start a review.";
+    if present(f(view,"decision")) { summary=decision_text(f(view,"decision")); }
+    let mut rows:Array<j::Value> =[];
+    if j::is_array(f(view,"rows")) {
+        summary="Select the full commit to review.";
+        if present(f(view,"commit")) {
+            summary="The selected commit does not satisfy the effective policy.";
+            if j::boolean(f(view,"eligible")) { summary="The selected commit satisfies the effective policy."; }
+        }
+        for row in j::array(f(view,"rows")) {
+            let item:j::Value=j::set(j::parse("{}"),"text",t(check_line(row)));
+            array_push::<j::Value>(inout rows,j::set(item,"url",f(f(row,"evidence"),"url")));
+        }
+    }
+    put(inout ops,"decision","text",t(summary));
+    put(inout ops,"check-results","checks",j::Value::Array(rows));
+    return j::Value::Array(ops);
+}
+pub fn history(workflow:string, record:j::Value) -> string {
+    if workflow=="ordering" {
+        let run:j::Value=f(record,"run");
+        return str(record,"at")+" · "+str(record,"actor")+" accepted "+named(str(record,"revision"))+" against "+str(run,"check")+" / "+str(run,"candidate")+", run "+str(run,"id");
+    }
+    let mut source:string="repository";
+    if str(f(record,"config"),"override")=="inherit" { source="project"; }
+    let mut line:string=str(record,"at")+"\n"+str(record,"actor")+"\n"+str(record,"criterion")+"\nRevision "+str(record,"revision")+"\nPolicy "+str(record,"policy")+" ("+source+")";
+    if j::is_array(f(record,"rows")) {
+        line=line+"\nCommit "+str(record,"commit");
+        for row in j::array(f(record,"rows")) { line=line+"\n"+check_line(row); }
+    } else { line=line+"\n"+describe(f(record,"evidence"))+"\n"+str(f(record,"evidence"),"conclusion"); }
+    return line;
+}

@@ -1,4 +1,7 @@
+import {decide} from './rules.mjs';
+import {panelTransition} from './panel-transition.mjs';
 import Resolver from '@forge/resolver';
+import { conditionalRecords } from 'kelft-forge-binding/storage';
 import api, { invokeRemote, route } from '@forge/api';
 import { kvs, Filter, FilterConditions } from '@forge/kvs';
 import { ledger, change } from './ledger.mjs';
@@ -17,22 +20,19 @@ async function native(path, body) {
   return res.json();
 }
 
+function presentHistory(page, workflow) {
+  return {...page, lines:page.records.map(record => decide('historyLine', {record,workflow}))};
+}
+
 const resolver = new Resolver();
-const entityName = 'github-review-record';
-const unusedSlot = () => ({entityName, conditions:new Filter().and('marker',FilterConditions.notExists())});
-const records = {
-  async get(key) { return (await kvs.entity(entityName).get(key))?.record; },
-  async set(key, record) {
-    await kvs.transact().set(key,{marker:1,record},unusedSlot()).execute();
-  },
-  async accept(projectNext, issueNext, record) {
-    await kvs.transact().check(projectNext,unusedSlot()).set(issueNext,{marker:1,record},unusedSlot()).execute();
-  },
-  async importCommit(issueKey, issueRecord, commitKey, commitRecord) {
-    await kvs.transact().set(issueKey,{marker:1,record:issueRecord},unusedSlot())
-      .set(commitKey,{marker:1,record:commitRecord},unusedSlot()).execute();
-  }
-};
+resolver.define('reviewTransition', async ({context,payload}) => {
+  const id = context.extension?.issue?.id;
+  if (!id || !context.accountId) throw new Error('Open the review inside a Jira issue.');
+  await jira(route`/rest/api/3/issue/${id}?fields=id`);
+  return panelTransition(payload.event);
+});
+const slots = conditionalRecords({kvs, Filter, FilterConditions}, 'github-review-record');
+const records = {get:slots.get, set:slots.set, accept:slots.appendUnlessPresent, importCommit:slots.appendPair};
 resolver.define('review', async ({ context, payload }) => {
   const id = context.extension?.issue?.id;
   const actor = context.accountId;
@@ -78,11 +78,17 @@ resolver.define('review', async ({ context, payload }) => {
     }
   };
   if (payload.workflow === 'github') {
-    return await teamReview({store:kvs,records,project,issue:issue.id,actor,native,fetcher:api.fetch,
+    const result = await teamReview({store:kvs,records,project,issue:issue.id,actor,native,fetcher:api.fetch,
       authorize:services.authorize, capabilities:async () => {
         const [canEdit,canAccept,canConfigure] = await Promise.all([permissions(),reviewer(),permissions('ADMINISTER_PROJECTS')]);
         return {canEdit,canAccept,canConfigure};
       }},payload.action === 'beginLink' ? {...payload,workflow:payload.workflowFile} : payload) ?? {saved:true};
+    if (payload.action === 'view') return {...result, presentation:decide('teamView', result)};
+    if (payload.action === 'history') return presentHistory(result, 'github');
+    return result;
+  }
+  if (payload.action === 'reviewEvidence') {
+    return services.classify(await log.latest());
   }
   if (payload.action === 'history') {
     if (!Number.isSafeInteger(payload.cursor) || payload.cursor < 0) throw new Error('Invalid history cursor.');
@@ -94,7 +100,7 @@ resolver.define('review', async ({ context, payload }) => {
       records.push(entry.acceptance);
       cursor = entry.acceptance.previous;
     }
-    return { records, cursor };
+    return presentHistory({records,cursor}, 'ordering');
   }
   if (payload.action !== 'view') {
     await change(log, payload, actor, services);
@@ -102,8 +108,9 @@ resolver.define('review', async ({ context, payload }) => {
   }
   const state = await log.latest();
   const [decision, canEdit, canAccept] = await Promise.all([services.classify(state), permissions(), reviewer()]);
-  return { seq: state.seq, requirement: state.requirement, run: state.run, history: state.lastAcceptance,
+  const view = { seq: state.seq, requirement: state.requirement, run: state.run, history: state.lastAcceptance,
     decision, canEdit, canAccept };
+  return {...view, presentation:decide('orderingView', view)};
 });
 
 export const handler = resolver.getDefinitions();

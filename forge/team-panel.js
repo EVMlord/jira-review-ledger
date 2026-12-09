@@ -1,3 +1,4 @@
+import {applyPresentation} from './presentation.js';
 import { invoke, router } from '@forge/bridge';
 
 const el = id => document.getElementById(id);
@@ -5,15 +6,12 @@ let state;
 let cursor;
 let viewCommit;
 const call = (action, data = {}) => invoke('review', {workflow:'github', action, ...data});
-const describe = e => e.repository + ' / ' + e.job + ' · ' + e.sha + ' · run ' + e.id + ', attempt ' + e.attempt;
 
 async function history() {
   const page = await call('history',{cursor});
-  for (const a of page.records) {
+  for (const line of page.lines) {
     const item = document.createElement('li');
-    item.textContent = [a.at, a.actor, a.criterion, 'Revision ' + a.revision,
-      'Policy ' + a.policy + ' (' + (a.config.override === 'inherit' ? 'project' : 'repository') + ')',
-      ...(a.rows ? ['Commit ' + a.commit,...a.rows.map(checkLine)] : [describe(a.evidence), a.evidence.conclusion])].join('\n');
+    item.textContent = line;
     el('team-history').append(item);
   }
   cursor = page.cursor;
@@ -33,66 +31,10 @@ function controls() {
   }
 }
 
-function checkLine(row) {
-  const evidence = row.evidence;
-  return [row.workflow + ' / ' + row.job, row.status,
-    ...(evidence ? [evidence.criterion, 'Checked revision ' + evidence.revision, describe(evidence), evidence.conclusion] : [])].join('\n');
-}
-
 async function view() {
   state = await call('view',{viewCommit});
-  const c = state.config;
-  el('repository-choice').hidden = !state.canEdit || !!state.criterion || state.repositories.length < 2;
-  el('repository').replaceChildren(...state.repositories.map(r=>new Option(r.repo,r.repoId,false,r.repoId===c?.repoId)));
-  el('checks-form').hidden = !c || !state.canConfigure;
-  el('setup').hidden = !state.canConfigure;
-  el('team-work').hidden = !c;
-  el('connection').textContent = c ? [c.repo, c.branch, c.workflow, c.job,
-    'Policy ' + state.policy + ' (' + (c.override === 'inherit' ? 'project default' : 'repository override') + ')'].join(' · ')
-    : 'A Jira project administrator can connect a repository and designate its check.';
-  if (!c) return;
-  const checks = c.checks ?? [{workflow:c.workflow,job:c.job}];
-  el('checks').value = checks.map(row=>row.workflow+' '+row.job).join('\n');
-  el('project-default').value=c.projectPolicy;
-  el('repo-override').value=c.override;
-  el('commit-controls').hidden=!c.checks;
-  if (c.checks) {
-    el('connection').textContent=c.repo+' / '+c.branch+' / '+state.policy+' ('+(c.override==='inherit'?'project default':'repository override')+')';
-    el('commit-sha').value=state.commit ?? '';
-    const workflows=new Map(checks.map(row=>[row.workflowId,row.workflow]));
-    el('selected-workflow').replaceChildren(...Array.from(workflows,([id,name])=>new Option(name,id)));
-  }
-  const fields = el('connection-form').elements;
-  for (const name of ['repo','branch','workflow','job','projectPolicy','override']) fields[name].value = c[name];
-  fields.dispatch.checked = c.dispatch;
-  el('criterion').value = state.criterion;
-  el('criterion').disabled = !state.canEdit;
-  el('dispatch').hidden = !c.dispatch;
-  el('issued').textContent = state.reference ? 'Issued reference: ' + state.reference : '';
-  if (state.runId) el('run-url').value = 'https://github.com/' + c.repo + '/actions/runs/' + state.runId;
-  el('decision').textContent = state.decision ? state.decision.status + ' — ' + state.decision.reason : 'Save a criterion to start a review.';
-  const e = state.evidence;
-  el('details').textContent = e ? ['Checked criterion: ' + e.criterion, 'Checked revision: ' + e.revision,
-    'Current revision: ' + state.revision, describe(e), 'Designated job: ' + e.conclusion].join('\n') : '';
-  el('open-run').hidden = !e;
-  el('check-results').replaceChildren();
-  if (state.rows) {
-    el('decision').textContent=!state.commit ? 'Select the full commit to review.' :
-      state.eligible ? 'The selected commit satisfies the effective policy.' : 'The selected commit does not satisfy the effective policy.';
-    for (const row of state.rows) {
-      const item=document.createElement('li');
-      const detail=document.createElement('pre');
-      detail.textContent=checkLine(row);
-      item.append(detail);
-      if (row.evidence) {
-        const open=document.createElement('button');
-        open.textContent='Open run attempt';
-        open.onclick=()=>router.open(row.evidence.url);
-        item.append(open);
-      }
-      el('check-results').append(item);
-    }
-  }
+  applyPresentation(state.presentation, url => router.open(url));
+  if (!state.config) return;
   el('team-history').replaceChildren();
   cursor = state.history;
   el('team-more').hidden = !cursor;

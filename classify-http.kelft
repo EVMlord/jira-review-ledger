@@ -1,0 +1,33 @@
+import "./review.kelft" as review;
+
+struct ReviewRequest { current: string, checked: string, outcome: string }
+struct Response { code: i32, body: string }
+
+fn revision(value: string) -> bool {
+    if value == "original" || value == "newest" { return true; }
+    if string_len(value) != 64 { return false; }
+    let mut i: i32 = 0;
+    while i < 64 {
+        let c: i32 = i32_from_u8(string_byte(value, i));
+        if (c < 48 || c > 57) && (c < 97 || c > 102) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+fn handle(request: ReviewRequest) -> Response {
+    let absent: bool = request.checked == "-" && request.outcome == "missing";
+    let recorded: bool = revision(request.checked) && (request.outcome == "pass" || request.outcome == "fail");
+    if !revision(request.current) || (!absent && !recorded) {
+        return Response { code: 400, body: "{\"error\":\"invalid_demo_input\"}" };
+    }
+    let decision: review::ReviewDecision = review::classify_evidence(request.current, request.checked, request.outcome);
+    return Response { code: 200, body: review::decision_json(decision) };
+}
+
+fn main() -> void {
+    let inputs: Array<string> = args();
+    if array_len::<string>(inputs) != 3 { exit(2); }
+    let response: Response = handle(ReviewRequest { current: inputs[0], checked: inputs[1], outcome: inputs[2] });
+    println("{\"code\":" + i32_to_string(response.code) + ",\"body\":" + response.body + "}");
+}

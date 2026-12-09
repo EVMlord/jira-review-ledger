@@ -1,0 +1,15 @@
+import "./selfhost/json.kelft" as json;
+
+pub struct Invoke { action: string }
+pub struct Render { text: string, pending: bool }
+
+pub fn invoke(command: Invoke) -> json::Value {
+    let value: json::Value = json::parse("{\"type\":\"invoke\"}");
+    return json::set(value, "action", json::Value::Text(command.action));
+}
+
+pub fn render(command: Render) -> json::Value {
+    let mut value: json::Value = json::parse("{\"type\":\"render\"}");
+    value = json::set(value, "text", json::Value::Text(command.text));
+    return json::set(value, "pending", json::Value::Bool(command.pending));
+}

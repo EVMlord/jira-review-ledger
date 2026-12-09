@@ -7,10 +7,11 @@
     "node": "^24.22.1"
   },
   "scripts": {
-    "build": "esbuild panel.js --bundle --platform=browser --outfile=static/panel.js",
+    "build": "node build-review.mjs",
     "forge": "forge"
   },
   "dependencies": {
+    "kelft-forge-binding": "file:../packages/kelft-forge",
     "@forge/api": "8.6.0",
     "@forge/bridge": "7.5.0",
     "@forge/kvs": "2.1.4",

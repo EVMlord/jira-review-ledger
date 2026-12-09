@@ -1,3 +1,4 @@
+import {decide, canImport, referenceMatches, acceptance as eligibility, alreadyRecorded} from './rules.mjs';
 import {createHash, randomUUID} from 'node:crypto';
 import {ledger} from './ledger.mjs';
 import {runNumber, settings, verifyJobs} from './github.mjs';
@@ -27,11 +28,8 @@ export async function configureChecks(cfg,p,provider) {
 }
 
 export async function policyReview(ctx,p) {
-  const {cfg,log,state,append,provider,policy,store,bindingKey} = ctx;
+  const {cfg,log,state,append,provider,policy,revision,store,bindingKey} = ctx;
   const checks = cfg.checks;
-  const revision = !state.criterion ? null : hash(checks.length===1 ?
-    [state.criterion,cfg.repoId,checks[0].workflowId,checks[0].job,cfg.branch] :
-    [state.criterion,cfg.repoId,checks.map(keyOf),cfg.branch]);
   const legacy = state.evidence;
   const legacyKey = legacy && keyOf({workflowId:cfg.workflowId,job:legacy.job});
   const latest = state.latestChecks ?? (legacy ? {[legacyKey]:legacy} : {});
@@ -43,10 +41,11 @@ export async function policyReview(ctx,p) {
     const selected = commit ? (await commitLog(commit).latest()).observations ?? {} : {};
     return checks.map(check=>{
       const key = keyOf(check);
-      const legacyForCommit = key === legacyKey && legacy?.sha === commit ? legacy : null;
-      const e = selected[key] ?? legacyForCommit ?? latest[key] ?? null;
-      const pending = state.workflowRefs?.[check.workflowId];
-      const waiting = pending?.revision === revision && pending.seq > (latest[key]?.issued ?? 0);
+      const candidates = {selected:selected[key], latest:latest[key], legacy:key === legacyKey ? legacy : null};
+      const meta = e => e && {sha:e.sha, issued:e.issued};
+      const {source, waiting} = decide('selection', {selected:meta(candidates.selected), legacy:meta(candidates.legacy),
+        latest:meta(candidates.latest), pending:state.workflowRefs?.[check.workflowId], revision, commit});
+      const e = candidates[source] ?? null;
       const observation = {revision:e?.revision ?? '-',sha:e?.sha ?? '-',outcome:waiting ? 'missing' : e?.outcome ?? 'missing'};
       return {...check,evidence:e,observation};
     });
@@ -96,8 +95,7 @@ export async function policyReview(ctx,p) {
     const ref=/^Review Ledger (rl-([1-9]\d{0,14})-[a-f0-9-]{36}) refs\/heads\//.exec(meta.display_title);
     const issued=ref && await log.get(Number(ref[2]));
     const workflow=checks.find(c=>c.workflowId===meta.workflow_id);
-    requireValue(workflow && issued?.reference===ref?.[1] && issued.referenceConfig===cfg.id &&
-      issued.referenceWorkflow===workflow.workflowId,'Run does not match the issued workflow reference.');
+    requireValue(workflow && referenceMatches(issued,ref?.[1],cfg.id,workflow.workflowId),'Run does not match the issued workflow reference.');
     const found=await fetchGroup(workflow,issued.reference,id,client,meta);
     const runKey=bindingKey(issued.reference);
     if (await store.get(runKey)!==id) {
@@ -113,7 +111,7 @@ export async function policyReview(ctx,p) {
       const key=keyOf({...workflow,job:obs.job});
       const next={...obs,revision:issued.referenceRevision,criterion:issued.referenceCriterion,issued:issued.seq};
       const prev=observations[key];
-      requireValue(!prev || next.issued>prev.issued || (id===prev.id && next.attempt>=prev.attempt),'A newer observation is already selected.');
+      requireValue(canImport(prev,next),'A newer observation is already selected.');
       if (hash(next)!==hash(prev ?? null)) changed=true;
       observations[key]=next;
       if (!latestChecks[key] || next.issued>=latestChecks[key].issued) latestChecks[key]=next;
@@ -124,9 +122,10 @@ export async function policyReview(ctx,p) {
       bucket.key(base.seq+1),{seq:base.seq+1,observations});
     return;
   }
-  requireValue(p.action==='accept' && commit && p.commit===commit,'Select the reviewed commit.');
+  requireValue(p.action==='accept','Select the reviewed commit.');
   const review=await evaluate();
-  requireValue(review.eligible,'The selected commit does not satisfy the effective policy.');
+  const facts = {authorized:true, workflow:'multi', selected:commit, reviewed:p.commit, eligible:review.eligible};
+  eligibility(facts);
   const grouped=new Map();
   for (const row of review.rows.filter(row=>row.evidence)) {
     const id=row.evidence.id;
@@ -138,25 +137,21 @@ export async function policyReview(ctx,p) {
   async function revalidateGroup(rows) {
     const sample=rows[0];
     const found=await verifyJobs(client.get,{...cfg,...sample},sample.evidence.reference,sample.evidence.id,rows.map(r=>r.job));
-    for (const [i,row] of rows.entries()) {
-      const actual=found[i];
-      const e=row.evidence;
-      requireValue(actual.jobId===e.jobId && actual.attempt===e.attempt && actual.sha===e.sha &&
-        actual.outcome===e.outcome && actual.conclusion===e.conclusion && actual.workflowConclusion===e.workflowConclusion,
-        'GitHub evidence changed. Import the latest attempt.');
-    }
+    return rows.map((row,i)=>({recorded:row.evidence, fresh:found[i]}));
   }
-  for (let i=0;i<groups.length;i+=4) await Promise.all(groups.slice(i,i+4).map(revalidateGroup));
-  await ctx.authorize('accept');
+  for (let i=0;i<groups.length;i+=4) {
+    const batches = await Promise.all(groups.slice(i,i+4).map(revalidateGroup));
+    for (const observations of batches) eligibility({...facts, observations});
+  }
   const snapshot={commit,revision,criterion:state.criterion,config:cfg,policy,rows:review.rows};
   const identity=hash(snapshot);
-  for (let cursor=state.lastAcceptance;cursor;) {
-    const {acceptance:prior}=await log.get(cursor);
-    if (prior.identity!==identity) break;
-    if (prior.actor===ctx.actor) return;
-    cursor=prior.previous;
+  const duplicate = await alreadyRecorded(log, state.lastAcceptance, identity, ctx.actor, prior => prior.identity);
+  if (eligibility({...facts, alreadyRecorded:duplicate}) === 'already-recorded') {
+    await ctx.authorize('accept');
+    return;
   }
   const acceptance={...snapshot,actor:ctx.actor,identity,at:new Date().toISOString(),previous:state.lastAcceptance};
   const seq=state.seq+1;
+  await ctx.authorize('accept');
   await ctx.records.accept(ctx.projectLog.key(ctx.projectState.seq+1),log.key(seq),{...state,seq,lastAcceptance:seq,acceptance});
 }

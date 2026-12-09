@@ -1,17 +1,22 @@
 import { invoke } from '@forge/bridge';
 import './team-panel.js';
+import {applyPresentation} from './presentation.js';
+import { mountActionPanel } from 'kelft-forge-binding';
 
 const el = id => document.getElementById(id);
-const labels = { original: 'Preserve original order', newest: 'Show newest first' };
 let state;
 let cursor;
+const resetReview = mountActionPanel({
+  button: el('review-evidence'), output: el('review-decision'), startEvent: 'review',
+  transition: (_state,event) => invoke('reviewTransition',{event}),
+  actions: {reviewEvidence: () => invoke('review', {action:'reviewEvidence'})}
+});
 
 async function history() {
   const page = await invoke('review', { action: 'history', cursor });
-  for (const record of page.records) {
+  for (const line of page.lines) {
     const item = document.createElement('li');
-    item.textContent = record.at + ' · ' + record.actor + ' accepted ' + labels[record.revision] +
-      ' against ' + record.run.check + ' / ' + record.run.candidate + ', run ' + record.run.id;
+    item.textContent = line;
     el('history').append(item);
   }
   cursor = page.cursor;
@@ -19,19 +24,9 @@ async function history() {
 }
 
 async function view() {
+  resetReview();
   state = await invoke('review', { action: 'view' });
-  el('requirement').value = state.requirement;
-  el('result').textContent = state.decision.status + ' — ' + state.decision.reason;
-  const run = state.run;
-  el('evidence').textContent = run ? [
-    'Checked requirement: ' + labels[run.revision],
-    'Check: ' + run.check + ' / ' + run.candidate,
-    'Run: ' + run.id + ' at ' + run.at,
-    'Expected: [' + run.expected.join(', ') + ']',
-    'Observed: [' + run.observed.join(', ') + ']'
-  ].join('\n') : '';
-  el('requirement').disabled = el('save').disabled = el('run').disabled = !state.canEdit;
-  el('accept').disabled = !state.canAccept || state.decision.status !== 'current';
+  applyPresentation(state.presentation);
   el('history').replaceChildren();
   cursor = state.history;
   el('more').hidden = !cursor;

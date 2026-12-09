@@ -1,3 +1,5 @@
+import {acceptance, alreadyRecorded} from './rules.mjs';
+
 export const initial = { seq: 0, requirement: 'original', run: null, lastAcceptance: 0 };
 const choices = ['original', 'newest'];
 const candidates = ['original-v1', 'ordered-v2'];
@@ -55,16 +57,12 @@ export async function change(log, input, actor, services) {
     next.run = { ...evidence, id: request, revision: base.requirement, candidate: input.candidate,
       check: 'open-task-order-v1', at: services.now() };
   } else {
-    if (!base.run || base.run.id !== input.runId || (await services.classify(base)).status !== 'current') {
-      throw new Error('Acceptance requires current passing evidence.');
-    }
-    let cursor = base.lastAcceptance;
-    while (cursor) {
-      const { acceptance } = await log.get(cursor);
-      if (acceptance.run.id !== base.run.id) break;
-      if (acceptance.actor === actor) return;
-      cursor = acceptance.previous;
-    }
+    const selected = base.run?.id;
+    const facts = {authorized:true, selected, reviewed:input.runId,
+      eligible:!!base.run && (await services.classify(base)).status === 'current'};
+    acceptance(facts);
+    const duplicate = await alreadyRecorded(log, base.lastAcceptance, selected, actor, prior => prior.run.id);
+    if (acceptance({...facts, alreadyRecorded:duplicate}) === 'already-recorded') return;
     next.acceptance = { actor, revision: base.requirement, run: base.run,
       at: services.now(), previous: base.lastAcceptance };
     next.lastAcceptance = seq + 1;

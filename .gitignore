@@ -1,4 +1,6 @@
 /build/
 node_modules/
 /forge/static/panel.js
+/forge/static/review-worker.js
+/forge/static/review.wasm
 .env

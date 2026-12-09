@@ -94,3 +94,35 @@ With PowerShell and the public compiler on PATH, run the focused integration che
 The script exercises all four decisions, a failed check on an older revision, and malformed input. The invalid-input cases print usage guidance. A successful run ends with `All review cases passed.`
 
 The native check, build, and example runs were exercised on Windows x64 using the published Kelft archive in an isolated project directory. The Linux and macOS commands are based on the upstream installation guide.
+
+## Build and rehearse the Kelft issue-panel action
+
+The ordering example's **Review evidence** button sends a Kelft-authored event to its authenticated Forge resolver, which executes the compiled Kelft transition. The Forge resolver reads the issue's saved evidence and calls the native classification handler. Kelft chooses the displayed status and reason. Deploy the remote adapter together with all four native source files, including `classify-http.kelft`.
+
+From the repository root, use Node 24.22.1, pnpm 9.15.9, Git, tar, and the public Kelft executable installed above. The build extracts the Wasm emitter and JSON library from the pinned alpha.2 Git tree. Its Kelft build driver grants read access to a temporary build tree and write access to its output directory.
+
+```powershell
+New-Item -ItemType Directory -Force build | Out-Null
+git clone --filter=blob:none --single-branch --depth=1 --branch v0.1.0-alpha.2 --no-checkout https://github.com/kelftlang/kelft.git build/kelft
+$env:KELFT_BIN = (Get-Command kelft).Source
+pnpm --dir forge install --frozen-lockfile
+pnpm --dir forge build
+pnpm --dir remote install --frozen-lockfile
+$env:REVIEW_PANEL_WASM = (Resolve-Path forge/static/review.wasm).Path
+node --test remote/server.test.js forge/test/ledger.test.mjs forge/test/github.test.mjs forge/test/rules.test.mjs
+```
+
+Set `KELFT_SOURCE` to reuse an existing public compiler Git checkout. The build selects commit `f567c21684362db37e0aa0a68e71e7614502c45a` irrespective of that checkout's current branch. The integration suite uses a locally signed invocation token and compares the panel's rendered decision with the standalone CLI before and after a revision change. An installed Jira run also requires a reachable reviewer, an authenticated Forge development environment, and issue access for the invoking Jira user. The installed browser panel applies rendering commands from the resolver under the existing Forge content policy.
+
+The build stages the standalone rules and their public JSON library together. With PowerShell 7.3 or later, replay an eligibility decision directly from that directory:
+
+```powershell
+$stage = Get-ChildItem build -Directory -Filter 'review-browser-*' | Sort-Object CreationTime -Descending | Select-Object -First 1
+Push-Location $stage.FullName
+try {
+  $event = '{"event":{"type":"acceptance","data":{"authorized":true,"selected":"rev-1","reviewed":"rev-1","eligible":true}}}'
+  & $env:KELFT_BIN run review-rules.kelft --project-root . -- $event
+} finally { Pop-Location }
+```
+
+The returned state contains `disposition: "approved"` and the reason `The reviewed evidence satisfies the effective policy.` Jira supplies the authenticated facts, refreshes provider evidence and performs conditional writes. The local example exercises the decision without recording an acceptance.

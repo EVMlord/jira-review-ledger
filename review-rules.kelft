@@ -1,0 +1,171 @@
+import "./workflow-view.kelft" as ui;
+import "./selfhost/json.kelft" as j;
+
+fn field(value: j::Value, key: string) -> j::Value { return j::field(value, key); }
+fn text(value: j::Value, key: string) -> string { return j::string(field(value, key)); }
+fn result(value: string) -> j::Value { return j::Value::Text(value); }
+
+fn context(facts: j::Value) -> j::Value {
+    let cfg: j::Value = field(facts, "config");
+    let criterion: j::Value = field(facts, "criterion");
+    let mut policy: j::Value = field(cfg, "override");
+    if policy == result("inherit") { policy = field(cfg, "projectPolicy"); }
+    let mut response: j::Value = j::set(j::parse("{}"), "policy", policy);
+    if criterion == j::Value::Null() || criterion == result("") { return response; }
+    let checks: j::Value = field(cfg, "checks");
+    let entries: Array<j::Value> = j::array(checks);
+    let mut parts: Array<j::Value> = [criterion, field(cfg, "repoId")];
+    if checks == j::Value::Null() || array_len::<j::Value>(entries) == 1 {
+        let mut single: j::Value = cfg;
+        if checks != j::Value::Null() { single = entries[0]; }
+        array_push::<j::Value>(inout parts, field(single, "workflowId"));
+        array_push::<j::Value>(inout parts, field(single, "job"));
+    } else {
+        let mut keys: Array<j::Value> = [];
+        for entry in entries {
+            let pair: Array<j::Value> = [field(entry, "workflowId"), field(entry, "job")];
+            array_push::<j::Value>(inout keys, result(j::canonical(j::Value::Array(pair))));
+        }
+        array_push::<j::Value>(inout parts, j::Value::Array(keys));
+    }
+    array_push::<j::Value>(inout parts, field(cfg, "branch"));
+    return j::set(response, "revisionParts", j::Value::Array(parts));
+}
+
+// Counters arrive as nonnegative JSON integers and can exceed Core's i32 range.
+fn later(left: j::Value, right: j::Value) -> bool {
+    let a: string = j::canonical(left);
+    let b: string = j::canonical(right);
+    if string_len(a) != string_len(b) { return string_len(a) > string_len(b); }
+    return a > b;
+}
+
+fn select_evidence(facts: j::Value) -> j::Value {
+    let mut source: string = "latest";
+    if field(facts, "selected") != j::Value::Null() { source = "selected"; }
+    else if field(facts, "legacy") != j::Value::Null() && field(field(facts,"legacy"),"sha") == field(facts,"commit") { source = "legacy"; }
+    let pending: j::Value = field(facts, "pending");
+    let mut issued: j::Value = field(field(facts, "latest"), "issued");
+    if issued == j::Value::Null() { issued = j::Value::Number("0"); }
+    let waiting: bool = pending != j::Value::Null() && field(pending,"revision") == field(facts,"revision") && later(field(pending,"seq"), issued);
+    let mut selected: j::Value = j::set(j::parse("{}"), "source", result(source));
+    return j::set(selected, "waiting", j::Value::Bool(waiting));
+}
+
+fn run_matches(facts: j::Value) -> bool {
+    let cfg: j::Value = field(facts,"config");
+    let run: j::Value = field(facts,"run");
+    return field(run,"id") == field(facts,"id") && field(run,"repoId") == field(cfg,"repoId")
+        && field(run,"headRepoId") == field(cfg,"repoId") && field(run,"workflowId") == field(cfg,"workflowId")
+        && text(run,"event") == "workflow_dispatch" && field(run,"branch") == field(cfg,"branch")
+        && text(run,"path") == ".github/workflows/" + text(cfg,"workflow")
+        && text(run,"title") == "Review Ledger " + text(facts,"reference") + " refs/heads/" + text(cfg,"branch");
+}
+
+fn job_outcome(facts: j::Value) -> j::Value {
+    let finished: bool = text(facts,"runStatus") == "completed" && text(facts,"jobStatus") == "completed";
+    let mut conclusion: j::Value = result("pending");
+    let mut outcome: string = "missing";
+    if finished {
+        conclusion = field(facts,"jobConclusion");
+        if text(facts,"runConclusion") == "success" || text(facts,"runConclusion") == "failure" {
+            if conclusion == result("success") { outcome = "pass"; }
+            if conclusion == result("failure") { outcome = "fail"; }
+        }
+    }
+    return j::set(j::set(j::parse("{}"),"conclusion",conclusion),"outcome",result(outcome));
+}
+
+struct Eligibility { disposition: string, reason: string }
+fn eligibility(facts: j::Value) -> Eligibility {
+    if !j::boolean(field(facts,"authorized")) {
+        return Eligibility { disposition:"rejected", reason:"You do not have permission for this action." };
+    }
+    if field(facts,"selected") == j::Value::Null() || field(facts,"selected") != field(facts,"reviewed") || !j::boolean(field(facts,"eligible")) {
+        return Eligibility { disposition:"rejected", reason:"Acceptance requires current passing evidence." };
+    }
+    let mut keys: Array<string> = ["jobId", "attempt", "sha", "outcome"];
+    if text(facts,"workflow") == "multi" {
+        array_push::<string>(inout keys, "conclusion");
+        array_push::<string>(inout keys, "workflowConclusion");
+    }
+    for pair in j::array(field(facts,"observations")) {
+        for key in keys {
+            if field(field(pair,"recorded"),key) != field(field(pair,"fresh"),key) {
+                return Eligibility { disposition:"rejected", reason:"GitHub evidence changed. Import the latest attempt." };
+            }
+        }
+    }
+    if j::boolean(field(facts,"alreadyRecorded")) {
+        return Eligibility { disposition:"already-recorded", reason:"This reviewer already accepted this evidence." };
+    }
+    return Eligibility { disposition:"approved", reason:"The reviewed evidence satisfies the effective policy." };
+}
+
+fn decide(kind: string, facts: j::Value) -> j::Value {
+    if kind == "repository" {
+        let selected:j::Value = field(facts,"selected");
+        if selected != j::Value::Null() { return selected; }
+        let legacy:j::Value = field(facts,"legacy");
+        if j::boolean(field(facts,"historical")) && legacy != j::Value::Null() { return legacy; }
+        let ids:Array<j::Value> = j::array(field(facts,"ids"));
+        if array_len::<j::Value>(ids) == 1 { return ids[0]; }
+        return j::Value::Null();
+    }
+    if kind == "classificationInput" {
+        let evidence:j::Value = field(facts,"evidence");
+        let mut outcome:j::Value = field(evidence,"outcome");
+        let revision:j::Value = field(facts,"revision");
+        if outcome == j::Value::Null() || (field(facts,"referenceRevision") == revision && field(facts,"reference") != field(evidence,"reference")) { outcome=result("missing"); }
+        let mut checked:j::Value = field(evidence,"revision");
+        if outcome == result("missing") { checked=result("-"); }
+        return j::set(j::set(j::set(j::parse("{}"),"currentRevision",revision),"checkedRevision",checked),"outcome",outcome);
+    }
+    if kind == "jobSelection" {
+        let count:j::Value = field(facts,"count");
+        if count == j::Value::Number("0") {
+            if j::boolean(field(facts,"allowMissing")) { return result("missing"); }
+            if text(facts,"status") != "completed" { return result("pending"); }
+        }
+        if count == j::Value::Number("1") { return result("matched"); }
+        return result("ambiguous");
+    }
+    if kind == "orderingView" { return ui::ordering(facts); }
+    if kind == "teamView" { return ui::team(facts); }
+    if kind == "historyLine" { return result(ui::history(text(facts,"workflow"),field(facts,"record"))); }
+    if kind == "context" { return context(facts); }
+    if kind == "selection" { return select_evidence(facts); }
+    if kind == "run" { return j::Value::Bool(run_matches(facts)); }
+    if kind == "lineage" { return j::Value::Bool(!j::boolean(field(facts,"ambiguous")) && (text(facts,"status") == "identical" || text(facts,"status") == "ahead")); }
+    if kind == "outcome" { return job_outcome(facts); }
+    if kind == "supersedes" {
+        let prev: j::Value = field(facts,"previous");
+        let next: j::Value = field(facts,"next");
+        return j::Value::Bool(prev == j::Value::Null() || later(field(next,"issued"),field(prev,"issued")) ||
+            (field(prev,"id") == field(next,"id") && !later(field(prev,"attempt"),field(next,"attempt"))));
+    }
+    if kind == "binding" {
+        let issued: j::Value = field(facts,"issued");
+        return j::Value::Bool(issued != j::Value::Null() && field(issued,"reference") == field(facts,"reference") &&
+            field(issued,"referenceConfig") == field(facts,"configId") &&
+            (field(facts,"workflowId") == j::Value::Null() || field(issued,"referenceWorkflow") == field(facts,"workflowId")));
+    }
+    if kind == "history" {
+        if field(facts,"selected") != field(facts,"previous") { return result("stop"); }
+        if field(facts,"actor") == field(facts,"previousActor") { return result("already-recorded"); }
+        return result("continue");
+    }
+    if kind == "acceptance" {
+        let decision: Eligibility = eligibility(facts);
+        return j::set(j::set(j::parse("{}"),"disposition",result(decision.disposition)), "reason",result(decision.reason));
+    }
+    exit(2);
+    return j::Value::Null();
+}
+
+fn main() -> void {
+    let frame: j::Value = j::parse(args()[0]);
+    let event: j::Value = field(frame,"event");
+    let value: j::Value = decide(text(event,"type"), field(event,"data"));
+    println(j::canonical(j::set(j::parse("{\"schemaVersion\":\"0.2\",\"commands\":[]}"), "state",value)));
+}

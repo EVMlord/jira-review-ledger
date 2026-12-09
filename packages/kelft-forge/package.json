@@ -1,0 +1,12 @@
+{
+  "name": "kelft-forge-binding",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./browser.mjs",
+    "./storage": "./storage.mjs",
+    "./worker": "./worker.mjs",
+    "./bridge.kelft": "./bridge.kelft"
+  },
+  "files": ["browser.mjs", "worker.mjs", "storage.mjs", "bridge.kelft"]
+}

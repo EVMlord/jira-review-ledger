@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { parseDecision, runReviewer, runOrdering, runPolicy } from './reviewer.js';
+import { parseDecision, runReviewer, runOrdering, runPolicy, runClassifyHttp } from './reviewer.js';
 
 const forgeKeys = createRemoteJWKSet(new URL('https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json'));
 
@@ -23,15 +23,12 @@ function command(path, input) {
   if (path === '/review' && count === 1 && ['rev-1', 'rev-2'].includes(input.currentRevision)) {
     return [input.currentRevision];
   }
-  const revision = value => requirements.includes(value) || (typeof value === 'string' && /^[a-f0-9]{64}$/.test(value));
-  if (!revision(input.currentRevision)) throw new Error();
   if (path === '/ordering' && count === 2 && requirements.includes(input.currentRevision) && candidates.includes(input.candidate)) {
     return [input.currentRevision, input.candidate];
   }
-  if (path === '/classify' && count === 3 &&
-      ((revision(input.checkedRevision) && ['pass', 'fail'].includes(input.outcome)) ||
-       (input.checkedRevision === '-' && input.outcome === 'missing'))) {
-    return [input.currentRevision, input.checkedRevision, input.outcome];
+  if (path === '/classify' && count === 3) {
+    const fields = [input.currentRevision, input.checkedRevision, input.outcome];
+    if (fields.every(value => typeof value === 'string' && value.length > 0 && !value.includes('\0'))) return fields;
   }
   throw new Error();
 }
@@ -44,7 +41,7 @@ function parseEvidence(raw) {
   return value;
 }
 
-export function buildServer(appId, review, keys = forgeKeys, ordering, policy) {
+export function buildServer(appId, review, keys = forgeKeys, ordering, policy, classifyHttp) {
   if (!/^ari:cloud:ecosystem::app\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(appId)) {
     throw new Error('Set REVIEW_LEDGER_APP_ID to the registered Forge app ARI');
   }
@@ -85,6 +82,12 @@ export function buildServer(appId, review, keys = forgeKeys, ordering, policy) {
     if (active >= 2) return reply(503, { error: 'reviewer_busy' });
     active++;
     try {
+      if (req.url === '/classify') {
+        const {code, body} = JSON.parse(await classifyHttp(...args));
+        if (code === 400 && body?.error === 'invalid_demo_input') return reply(code, {error:body.error});
+        if (code !== 200) throw new Error('Invalid review response');
+        return reply(code, parseDecision(JSON.stringify(body)));
+      }
       if (req.url === '/policy') {
         const result = JSON.parse(await policy(...args));
         if (typeof result.eligible !== 'boolean' || !Array.isArray(result.states) || result.states.length !== (args.length-3)/3 ||
@@ -104,8 +107,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (![KELFT_BIN, REVIEW_PROJECT].every(path => path && isAbsolute(path))) {
     throw new Error('Set absolute KELFT_BIN and REVIEW_PROJECT paths');
   }
+  const port = Number(process.env.REVIEW_LEDGER_PORT ?? 8787);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid reviewer port');
   buildServer(REVIEW_LEDGER_APP_ID, (...args) => runReviewer(KELFT_BIN, REVIEW_PROJECT, ...args),
     forgeKeys, (...args) => runOrdering(KELFT_BIN, REVIEW_PROJECT, ...args),
-    (...args) => runPolicy(KELFT_BIN, REVIEW_PROJECT, ...args))
-    .listen(8787, '127.0.0.1');
+    (...args) => runPolicy(KELFT_BIN, REVIEW_PROJECT, ...args),
+    (...args) => runClassifyHttp(KELFT_BIN, REVIEW_PROJECT, ...args))
+    .listen(port, '127.0.0.1');
 }
