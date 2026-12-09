@@ -2,6 +2,14 @@ app:
   id: ${REVIEW_LEDGER_APP_ID}
   runtime:
     name: nodejs24.x
+  storage:
+    entities:
+      - name: github-review-record
+        attributes:
+          marker:
+            type: integer
+          record:
+            type: any
 modules:
   jira:issuePanel:
     - key: review-ledger-panel
@@ -14,6 +22,10 @@ modules:
     - key: review
       handler: index.handler
 permissions:
+  external:
+    fetch:
+      backend:
+        - remote: github-api
   scopes:
     - read:jira-work
     - read:jira-user
@@ -22,6 +34,9 @@ resources:
   - key: panel
     path: static
 remotes:
+  - key: github-api
+    baseUrl: https://api.github.com
+    operations: [fetch]
   - key: reviewer
     baseUrl: ${REVIEW_LEDGER_REMOTE_URL}
     operations: [compute]

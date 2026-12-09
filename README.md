@@ -2,6 +2,8 @@
 
 A check passed yesterday. Does it still cover the requirement you are reviewing today? Review Ledger compares the revision a check covered with the revision under review. Change the requirement and the same passing result becomes stale.
 
+For a team-defined Jira criterion and a real repository job, see the [GitHub Actions connection and pilot guide](GITHUB-ACTIONS.md).
+
 Run the standalone Kelft reviewer below without an Atlassian account. The Jira panel sends a labeled demo revision through Forge Remote to the same reviewer. The approved requirements are in [ReviewLedger.kelft](ReviewLedger.kelft). The [Phase 1 setup and evidence](PHASE-1.md) cover local verification, Linux prerequisites, and both results observed on a real Jira issue.
 
 The [Phase 2 workflow](PHASE-2.md) replaces the panel's demo inputs with an issue-scoped ordering requirement, reproducible native task-filter checks, and explicit human acceptance. It includes local verification commands and the live permission and history scenarios.

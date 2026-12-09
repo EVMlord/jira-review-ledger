@@ -68,10 +68,12 @@ The installed version was 3.0.0 on review-ledger-dev.atlassian.net. The signed-i
 | Rerun original-v1 | Failed, expected [C, A], observed [A, C], run 23d56ff5-a630-4d45-9520-67ccd5de2479 | Passed |
 | Run ordered-v2 | Current, expected and observed [C, A], run d2b48cbe-3a66-41c4-b900-8adf0b38eb67 | Passed |
 | Temporarily change Jira summary and refresh | Same current newest-first run and orders. Restored original summary. | Passed |
-| Record acceptance, reopen, retry, edit after acceptance | Passed with simulated storage and authorization. Requires the designated human reviewer in Jira. | Still unverified live |
-| Deny unauthorized acceptance | Disabled button on current evidence observed. Server rejection passed locally with simulated authorization. | Still unverified live at the server |
-| Race acceptance with edit or superseding run | Rejection passed locally. Requires a stale authorized browser view in Jira. | Still unverified live |
-| Independent issue and installation histories | Passed with separate simulated issues and installations. | Still unverified live |
+| Record acceptance, reopen and retry | Isaac accepted newest first against ordered-v2, run d2b48cbe-3a66-41c4-b900-8adf0b38eb67 at 2026-12-09T10:20:40.097Z. His authorized repeat from the signed-in panel left exactly one entry with the original timestamp after reopening. | Passed |
+| Deny unauthorized acceptance | With only the reviewer role temporarily revoked, Isaac submitted from a previously eligible view. The resolver returned “You do not have permission for this action.” His Administrator role remained active. Restored and verified both roles. | Passed |
+| Accept after another view saves a changed requirement | The second view showed stale under original order. Submitting the pre-edit view returned “Review changed. Refresh and review the current evidence.” The previously accepted newest-first run remained in history. | Passed |
+| Accept after another view saves a newer run on the same revision | Restored newest first, refreshed both views, and reran ordered-v2. The new current run was e0761cf6-4a33-4a04-819b-b09394a72a1c. Submitting the superseded run from the other view returned the same rejection. | Passed |
+| Independent issues | Created KAN-2 in the same space. Its panel showed missing, empty history and disabled acceptance while KAN-1 retained its accepted evidence. | Passed |
+| Independent installations | Simulated isolation passed. The Forge CLI listed only the development installation on review-ledger-dev.atlassian.net. | Still unverified live |
 
 For the human handoff, open KAN-1 and refresh the panel after the designated reviewer's role assignment. Check that the run ID matches the ordered-v2 row before recording your decision. Reopen the issue to inspect the saved actor, revision and run ID. The temporary HTTPS reviewer must be available for these actions.
 
@@ -117,3 +119,9 @@ cd ~/phase2/project
 
 All six input modes, sizes and hashes matched. Doctor returned success and the native decision was current. The adapter was restarted with `KELFT_BIN="$runtime/run-kelft"` and the existing project, app ID, port and tunnel.
 After recovery, reopening KAN-1 showed an empty history, the same newest-first run d2b48cbe-3a66-41c4-b900-8adf0b38eb67 with expected and observed [C, A], a current decision, and an enabled Record acceptance button. The first attempt had left no saved decision.
+
+The original decision was recorded in the signed-in human session. For these follow-up tests Isaac explicitly authorized automated UI submissions for the repeat and rejection cases. The tests used two independent Edge views on KAN-1. Following each completed change in the second view, the stale first view submitted through the installed panel. The separate local concurrency test covers an edit during the acceptance operation itself.
+
+The later failed reopen at 10:59:50.581Z had Forge invocation ID 5d244b9a-d9a6-4033-be40-d8cbaffe69e5. A subsequent refresh recovered the persisted acceptance. The resolver reports a generic message for non-successful remote responses. The adapter did not record per-request status or duration for that invocation. A later direct native classification completed successfully in 11.60 seconds against an 18-second subprocess limit. Those observations do not identify the cause of the earlier failure.
+
+Verification commands included `pnpm.cmd --dir forge exec forge install list`, `pnpm.cmd --dir forge exec forge logs -e development --since 2h --limit 80`, and, from the Ubuntu project directory, `/usr/bin/time -f 'elapsed=%e exit=%x' ~/phase2/reviewer-runtime-8.9/run-kelft run review.kelft --project-root . -- newest newest pass`.

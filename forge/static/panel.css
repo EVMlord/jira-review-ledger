@@ -3,3 +3,6 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 legend { font-size: 1.15em; font-weight: 600; margin-bottom: 8px; }
 pre, li { white-space: pre-wrap; overflow-wrap: anywhere; }
 button, select { font: inherit; padding: 4px 8px; }
+#team label { display: block; margin: 6px 0; }
+#criterion { display: block; width: min(96%, 48em); min-height: 3em; }
+details { margin: 12px 0; }

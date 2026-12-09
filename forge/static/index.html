@@ -8,6 +8,43 @@
   <script defer src="panel.js"></script>
 </head>
 <body>
+  <fieldset id="team" disabled>
+    <legend>Review a GitHub Actions check</legend>
+    <p id="connection"></p>
+    <details id="setup" hidden>
+      <summary>Project connection settings</summary>
+      <form id="connection-form">
+        <label>Repository (owner/name) <input name="repo" required></label>
+        <label>Workflow filename <input name="workflow" required></label>
+        <label>Job name <input name="job" required></label>
+        <label>Trusted branch <input name="branch" required></label>
+        <label>Project policy <select name="projectPolicy"><option>All</option><option>Any</option></select></label>
+        <label>Repository policy <select name="override"><option value="inherit">Use project policy</option><option>All</option><option>Any</option></select></label>
+        <label><input name="dispatch" type="checkbox"> Enable workflow dispatch from Jira</label>
+        <label>GitHub App ID <input name="appId" required></label>
+        <label>Installation ID <input name="installation" required></label>
+        <label>Dedicated GitHub App private key (.pem) <input name="key" type="file" accept=".pem" required></label>
+        <button>Save project connection</button>
+      </form>
+    </details>
+    <section id="team-work" hidden>
+      <label>Acceptance criterion <textarea id="criterion" maxlength="2000"></textarea></label>
+      <button id="save-criterion">Save criterion</button>
+      <p><button id="reference">Prepare reference for GitHub</button>
+        <button id="dispatch">Run from Jira</button></p>
+      <p id="issued"></p>
+      <label>GitHub Actions run URL <input id="run-url" type="url"></label>
+      <button id="import-run">Verify run</button>
+      <p id="decision"></p><pre id="details"></pre>
+      <button id="open-run" hidden>Open verified run attempt</button>
+      <button id="team-accept">Record team acceptance</button>
+      <h3>Team acceptance history</h3><ul id="team-history"></ul>
+      <button id="team-more" hidden>Earlier team decisions</button>
+    </section>
+  </fieldset>
+  <button id="team-refresh">Refresh team review</button>
+  <p id="team-message" role="status"></p>
+  <details id="example"><summary>Task filter quickstart and ordering history</summary>
   <fieldset id="controls" disabled>
     <legend>Task filter review</legend>
     <label for="requirement">Ordering requirement</label>
@@ -32,5 +69,6 @@
     <button id="more" hidden>Earlier decisions</button>
   </fieldset>
   <p role="status" id="message"></p>
+  </details>
 </body>
 </html>

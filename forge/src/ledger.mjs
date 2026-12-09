@@ -30,7 +30,7 @@ export function ledger(store, issue) {
       }
     }
   }
-  return { latest, append, get };
+  return { latest, append, get, key };
 }
 
 export async function change(log, input, actor, services) {

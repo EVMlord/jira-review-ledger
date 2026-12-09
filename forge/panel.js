@@ -1,4 +1,5 @@
 import { invoke } from '@forge/bridge';
+import './team-panel.js';
 
 const el = id => document.getElementById(id);
 const labels = { original: 'Preserve original order', newest: 'Show newest first' };
@@ -69,4 +70,4 @@ el('requirement').onchange = () => {
   el('message').textContent = unsaved ? 'Save the ordering change before reviewing it.' : '';
 };
 el('more').onclick = () => perform(history);
-perform(view);
+el('example').ontoggle = () => { if (el('example').open) perform(view); };

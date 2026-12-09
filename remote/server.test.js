@@ -70,7 +70,8 @@ test('native ordering and classification over authenticated HTTP', {skip: !proce
   }
   for (const [currentRevision, checkedRevision, outcome, status] of [
     ['original','-','missing','missing'], ['original','original','pass','current'],
-    ['newest','original','pass','stale'], ['newest','newest','fail','failed'], ['newest','newest','pass','current']
+    ['newest','original','pass','stale'], ['newest','newest','fail','failed'], ['newest','newest','pass','current'],
+    ['a'.repeat(64),'a'.repeat(64),'pass','current'], ['b'.repeat(64),'a'.repeat(64),'pass','stale']
   ]) assert.equal((await call('/classify', {currentRevision,checkedRevision,outcome})).status, status);
 });
 

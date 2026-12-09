@@ -14,12 +14,13 @@ function command(path, input) {
   if (path === '/review' && count === 1 && ['rev-1', 'rev-2'].includes(input.currentRevision)) {
     return [input.currentRevision];
   }
-  if (!requirements.includes(input.currentRevision)) throw new Error();
-  if (path === '/ordering' && count === 2 && candidates.includes(input.candidate)) {
+  const revision = value => requirements.includes(value) || (typeof value === 'string' && /^[a-f0-9]{64}$/.test(value));
+  if (!revision(input.currentRevision)) throw new Error();
+  if (path === '/ordering' && count === 2 && requirements.includes(input.currentRevision) && candidates.includes(input.candidate)) {
     return [input.currentRevision, input.candidate];
   }
   if (path === '/classify' && count === 3 &&
-      ((requirements.includes(input.checkedRevision) && ['pass', 'fail'].includes(input.outcome)) ||
+      ((revision(input.checkedRevision) && ['pass', 'fail'].includes(input.outcome)) ||
        (input.checkedRevision === '-' && input.outcome === 'missing'))) {
     return [input.currentRevision, input.checkedRevision, input.outcome];
   }

@@ -22,12 +22,12 @@ app ReviewLedger {
   }
 
   feature issueReview {
-    must requirement: "Each issue has one Ordering requirement: preserve original order or show newest first. Only changes to that choice affect its revision."
-    must check: "Run the registered task filter on fixed inputs. Compare its actual output with the expected task order for the revision being checked."
-    must evidence: "Keep each run's identity, check identity, checked revision, outcome, expected order and observed order. Show which requirement the evidence covered."
+    must requirement: "In the ordering quickstart, the requirement is preserve original order or show newest first. Only changes to that choice affect its revision."
+    must check: "In the ordering quickstart, run the registered task filter on fixed inputs. Compare its actual output with the expected task order for the revision being checked."
+    must evidence: "In the ordering quickstart, keep each run's identity, check identity, checked revision, outcome, expected order and observed order. Show which requirement the evidence covered."
     must scope: "Keep evidence and human decisions scoped to the installation and issue."
     must permission: "At acceptance time the server must verify that the invoking human can access the issue and holds the designated reviewer role for its project."
-    must accept: "Record an explicit acceptance only if the reviewed revision and evidence are still current and the check passed when the decision is recorded."
+    must accept: "Record an explicit acceptance only if the reviewed criterion, evidence and effective policy still match the reviewer's view and Kelft finds the policy satisfied at the time of recording."
     must history: "Record who accepted which revision against which evidence. Retrying the same acceptance records it once. Reopening or editing the issue preserves its history."
 
     scenario orderingCheck {
@@ -44,6 +44,56 @@ app ReviewLedger {
       given "An authorized reviewer has opened current passing evidence."
       when "Another editor changes the ordering requirement before acceptance is recorded."
       then "Reject the old acceptance request and leave the decision history unchanged."
+    }
+  }
+
+  feature teamReview {
+    must setup: "A team can configure a criterion in its own words on a Jira issue, link its repository, and designate its checks without editing Review Ledger source."
+    must explainChanges: "Show the reviewed criterion and what changed since a check ran. A change to an unrelated Jira field preserves the criterion revision."
+    must provenance: "For GitHub Actions and Bitbucket Pipelines, verify the result against the connected repository and designated check. Retain the commit, provider run identity and link, outcome, and criterion revision associated with that run when it started."
+    must manual: "Identify manual QA as a tester's report. Record the tester, criterion revision, build or commit, steps, expected result, observed result, outcome and artifact reference."
+    must artifacts: "Run team-configured comparisons on JSON and CSV. Preserve the identities of the expected fixture and observed artifact and report the mismatch when a comparison fails."
+    must policy: "Resolve a repository override before the Jira project default. Show the effective policy, its source, and each designated check's evidence state."
+    must evaluate: "Kelft evaluates the latest applicable evidence for each designated check. All requires a current pass for every designated check. Any requires at least one current pass. With no designated checks, neither policy permits acceptance."
+    must revalidate: "A change to the criterion, designated checks or effective policy requires a fresh review before acceptance. A superseded evidence selection cannot authorize a decision."
+    must decision: "Record the reviewer, criterion revision, repository, effective policy and evidence considered, including the states of the other designated checks under Any. Preserve that snapshot across later edits."
+
+    scenario delayedCi {
+      given "A designated check starts on criterion revision A at commit X in a connected repository."
+      when "The criterion changes to B before the provider reports that the run passed."
+      then "Show the run and its commit against A as stale. It cannot satisfy a check on B."
+      when "A verified run for B passes and the team changes only the issue assignee."
+      then "The run for B stays current. A reviewer can open the provider run and identify its repository, commit and check."
+    }
+
+    scenario manualReport {
+      given "A tester follows the team's export steps on build 42 against the displayed criterion."
+      when "The tester records the expected and observed file contents and links the exported artifact."
+      then "A reviewer can identify the tester, build, revision, steps and supporting artifact. Recording the report leaves acceptance history unchanged."
+    }
+
+    scenario artifactComparison {
+      given "A team expects an export row for item A with quantity 2."
+      when "Its JSON artifact contains quantity 3 or its CSV artifact contains quantity 3."
+      then "For each format the app-run check fails and identifies item A, expected 2 and observed 3."
+      when "The team submits a corrected artifact containing quantity 2."
+      then "The check passes against the same fixture and identifies the corrected artifact as a separate observation."
+    }
+
+    scenario repositoryPolicies {
+      given "Two repositories have one current passing check and one current failing check. The project requires All and the second repository overrides it with Any."
+      when "An authorized reviewer opens each review."
+      then "The first blocks acceptance. The second permits an explicit decision and shows the failing check. Each review identifies where its policy came from."
+      when "The second repository changes to All while its reviewer has the Any view open."
+      then "Reject acceptance from that view. An earlier decision recorded under Any still shows its original policy and both pieces of evidence."
+    }
+
+    scenario pilotInstall {
+      given "A developer follows the setup instructions on a fresh Jira installation using their own repository, issue and artifacts."
+      when "Their check produces evidence and an authorized teammate reviews and accepts it."
+      then "Reopening the issue identifies the decision and its supporting evidence. A different installation and users lacking issue access cannot read that history."
+      when "The reviewer service becomes unavailable and then recovers."
+      then "An unavailable service cannot authorize acceptance. After recovery the saved history is readable and contains no additional decision from the failed evaluation."
     }
   }
 }

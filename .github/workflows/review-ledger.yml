@@ -1,0 +1,23 @@
+name: Review Ledger check
+run-name: Review Ledger ${{ inputs.review_reference }} ${{ github.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      review_reference:
+        description: Reference issued by the Jira issue panel
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify review ledger
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - run: node --test forge/test/ledger.test.mjs forge/test/github.test.mjs
