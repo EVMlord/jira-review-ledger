@@ -1,0 +1,16 @@
+{
+  "name": "review-ledger-panel",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild panel.js --bundle --platform=browser --outfile=static/panel.js",
+    "forge": "forge"
+  },
+  "dependencies": {
+    "@forge/bridge": "7.5.0"
+  },
+  "devDependencies": {
+    "@forge/cli": "14.2.0",
+    "esbuild": "0.28.2"
+  }
+}

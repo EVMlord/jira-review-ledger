@@ -1,0 +1,26 @@
+app:
+  id: ${REVIEW_LEDGER_APP_ID}
+  runtime:
+    name: nodejs24.x
+modules:
+  jira:issuePanel:
+    - key: review-ledger-panel
+      title: Review Ledger
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: panel
+      resolver:
+        endpoint: evidence
+  endpoint:
+    - key: evidence
+      remote: reviewer
+resources:
+  - key: panel
+    path: static
+remotes:
+  - key: reviewer
+    baseUrl: ${REVIEW_LEDGER_REMOTE_URL}
+    operations: [compute]
+environment:
+  variables:
+    - REVIEW_LEDGER_APP_ID
+    - REVIEW_LEDGER_REMOTE_URL

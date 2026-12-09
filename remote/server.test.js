@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { once } from 'node:events';
+import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { generateKeyPair, SignJWT } from 'jose';
+import { buildServer } from './server.js';
+import { collect, runReviewer } from './reviewer.js';
+
+const app = 'ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000001';
+const issuer = 'forge/invocation-token';
+const keys = await generateKeyPair('RS256');
+const now = Math.floor(Date.now() / 1000);
+const expected = [
+  ['rev-1', {status: 'current', reason: 'The check passed for the current requirement revision.'}],
+  ['rev-2', {status: 'stale', reason: 'The check covered a different requirement revision.'}]
+];
+
+function token(claims = {}, key = keys.privateKey) {
+  return new SignJWT({ app: {id: app}, iss: issuer, aud: app, iat: now, exp: now + 300, ...claims })
+    .setProtectedHeader({ alg: 'RS256' }).sign(key);
+}
+
+async function endpoint(t, review) {
+  const server = buildServer(app, review, keys.publicKey);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const url = 'http://127.0.0.1:' + server.address().port + '/review';
+  return async (jwt, body, type = 'application/json') => {
+    const headers = { 'content-type': type };
+    if (jwt) headers.authorization = 'Bearer ' + jwt;
+    return fetch(url, { method: 'POST', headers, body });
+  };
+}
+
+test('only authenticated requests for the expected app reach the reviewer', async t => {
+  let calls = 0;
+  const post = await endpoint(t, () => { calls++; });
+  const other = await generateKeyPair('RS256');
+  for (const jwt of [null, 'invalid', await token({}, other.privateKey),
+    await token({iss: 'other'}), await token({aud: 'other'}), await token({app: {id: 'other'}}),
+    await token({exp: now - 1}), await token({exp: undefined}), await token({nbf: now + 300})]) {
+    assert.equal((await post(jwt, '{"currentRevision":"rev-1"}')).status, 401);
+  }
+  assert.equal(calls, 0);
+});
+
+test('bounded demo input rejects malformed or caller-supplied evidence', async t => {
+  let calls = 0;
+  const post = await endpoint(t, () => { calls++; });
+  const jwt = await token();
+  for (const body of ['{', 'null', '{}', '{"currentRevision":"rev-3"}',
+    '{"currentRevision":"rev-1","outcome":"fail"}']) {
+    assert.equal((await post(jwt, body)).status, 400);
+  }
+  assert.equal((await post(jwt, 'x'.repeat(257))).status, 413);
+  assert.equal((await post(jwt, '{}', 'text/plain')).status, 415);
+  assert.equal(calls, 0);
+});
+
+test('successful JSON is forwarded and execution errors have a separate HTTP result', async t => {
+  const replies = [JSON.stringify(expected[0][1]), 'broken', '{"status":"approved","reason":"x"}',
+    '{"status":"failed","reason":""}', new Error('private stderr')];
+  const post = await endpoint(t, revision => {
+    assert.equal(revision, 'rev-1');
+    const next = replies.shift();
+    if (next instanceof Error) throw next;
+    return next;
+  });
+  const jwt = await token();
+  const body = '{"currentRevision":"rev-1"}';
+  const success = await post(jwt, body);
+  assert.equal(success.status, 200);
+  assert.deepEqual(await success.json(), expected[0][1]);
+  while (replies.length) {
+    const failure = await post(jwt, body);
+    assert.equal(failure.status, 502);
+    assert.deepEqual(await failure.json(), {error: 'reviewer_unavailable'});
+  }
+});
+
+test('subprocess deadline, output cap and nonzero exit reject execution', async () => {
+  for (const [source, deadline] of [
+    ['setInterval(() => {}, 1000)', 100], ['process.stderr.write("x".repeat(4097))', 5000],
+    ['process.exit(2)', 5000]
+  ]) {
+    await assert.rejects(collect(process.execPath, ['-e', source], {}, deadline), /execution failed/);
+  }
+});
+
+test('native HTTP rehearsal with a locally signed token', {skip: !process.env.KELFT_BIN}, async t => {
+  const project = await mkdtemp(join(tmpdir(), 'ledger-review-'));
+  t.after(() => rm(project, { recursive: true, force: true }));
+  await copyFile(new URL('../review.kelft', import.meta.url), join(project, 'review.kelft'));
+  const post = await endpoint(t, revision => runReviewer(process.env.KELFT_BIN, project, revision));
+  const jwt = await token();
+  for (const [currentRevision, decision] of expected) {
+    const start = performance.now();
+    const response = await post(jwt, JSON.stringify({currentRevision}));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), decision);
+    t.diagnostic(currentRevision + ' HTTP round trip ' + Math.round(performance.now() - start) + ' ms');
+  }
+});

@@ -1,0 +1,23 @@
+app ReviewLedger {
+  intent "Help a Jira reviewer decide whether the evidence covers the requirement under review."
+
+  behavior classifyEvidence {
+    must current: "A passing check on the current revision is current."
+    must stale: "A check on a different revision is stale whether it passed or failed."
+    must failed: "A failed check on the current revision is failed."
+    must missing: "An absent check result is missing."
+  }
+
+  feature jiraReview {
+    must explain: "Show the status and reason returned by the native reviewer."
+    must humanAcceptance: "Only an authorized human acting in Jira may record acceptance."
+    must readOnly: "Reviewing evidence alone never records acceptance."
+
+    scenario orderingChanges {
+      given "The demo requirement is to preserve the original order of matching tasks."
+      and "The supplied check passed on rev-1 and the panel shows current."
+      when "The reviewer selects newest-first ordering as rev-2, keeping the rev-1 pass."
+      then "The panel shows stale and explains that the check covered a different revision."
+    }
+  }
+}

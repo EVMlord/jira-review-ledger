@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review Ledger</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="panel.js"></script>
+</head>
+<body>
+  <p><strong>Demo evidence</strong> · The task filter check passed on rev-1.</p>
+  <form>
+    <label for="revision">Requirement under review</label>
+    <select id="revision">
+      <option value="rev-1">Preserve original order (rev-1)</option>
+      <option value="rev-2">Show newest first (rev-2)</option>
+    </select>
+    <button>Review evidence</button>
+  </form>
+  <p role="status" id="result"></p>
+</body>
+</html>

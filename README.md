@@ -2,7 +2,7 @@
 
 A check passed yesterday. Does it still cover the requirement you are reviewing today? Review Ledger compares the revision a check covered with the revision under review. Change the requirement and the same passing result becomes stale.
 
-This first release is a local command-line reviewer written in Kelft. You supply one requirement revision and one check outcome. The reviewer prints a JSON decision you can inspect before approving work. Connecting it to Jira through Forge Remote is the next milestone.
+Run the standalone Kelft reviewer below without an Atlassian account. The proposed Jira panel sends a labeled demo revision through Forge Remote to the same reviewer. The approved requirements are in [ReviewLedger.kelft](ReviewLedger.kelft). The [Phase 1 setup and evidence](PHASE-1.md) cover local HTTP verification, Linux prerequisites, and the outstanding installed-panel demonstration.
 
 ## Install the public compiler
 
