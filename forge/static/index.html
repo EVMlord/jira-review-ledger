@@ -21,11 +21,10 @@
         <label>Project policy <select name="projectPolicy"><option>All</option><option>Any</option></select></label>
         <label>Repository policy <select name="override"><option value="inherit">Use project policy</option><option>All</option><option>Any</option></select></label>
         <label><input name="dispatch" type="checkbox"> Enable workflow dispatch from Jira</label>
-        <label>GitHub App ID <input name="appId" required></label>
         <label>Installation ID <input name="installation" required></label>
-        <label>Dedicated GitHub App private key (.pem) <input name="key" type="file" accept=".pem" required></label>
-        <button>Save project connection</button>
+        <button>Verify GitHub connection</button>
       </form>
+      <div id="device-prompt" hidden><p id="device-code"></p><button id="github-signin">Open GitHub sign-in</button> <button id="finish-link">Check sign-in</button></div>
     </details>
     <section id="team-work" hidden>
       <label>Acceptance criterion <textarea id="criterion" maxlength="2000"></textarea></label>

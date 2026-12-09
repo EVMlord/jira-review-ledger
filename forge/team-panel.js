@@ -78,12 +78,28 @@ el('connection-form').onsubmit = async event => {
   event.preventDefault();
   const form = event.target;
   const values = Object.fromEntries(new FormData(form));
-  if (!values.key || values.key.size > 8192) { el('team-message').textContent = 'Select a PEM file up to 8 KiB.'; return; }
-  values.key = await values.key.text();
   values.dispatch = form.elements.dispatch.checked;
-  form.elements.key.value = '';
-  await mutate('configure',values);
+  await perform(async () => {
+    const {workflow:workflowFile,...connection} = values;
+    const result = await call('beginLink',{...connection,workflowFile,seq:state.seq,configId:state.config?.id ?? null});
+    handle = result.handle;
+    el('device-prompt').hidden = false;
+    el('device-code').textContent = 'Authorize this connection on GitHub using code ' + result.userCode;
+  });
 };
+let handle;
+el('github-signin').onclick = () => router.open('https://github.com/login/device');
+el('finish-link').onclick = () => perform(async () => {
+  const result = await call('finishLink',{handle,seq:state.seq,configId:state.config?.id ?? null});
+  if (!result.saved) {
+    el('device-code').textContent = el('device-code').textContent.split(' / ')[0] + ' / Check again in ' + result.retryAfter + ' seconds.';
+    return;
+  }
+  handle = null;
+  el('device-code').textContent = '';
+  el('device-prompt').hidden = true;
+  await view();
+});
 el('criterion').oninput = controls;
 el('save-criterion').onclick = () => mutate('criterion',{text:el('criterion').value});
 el('reference').onclick = () => mutate('reference');

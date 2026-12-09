@@ -78,7 +78,7 @@ resolver.define('review', async ({ context, payload }) => {
       authorize:services.authorize, capabilities:async () => {
         const [canEdit,canAccept,canConfigure] = await Promise.all([permissions(),reviewer(),permissions('ADMINISTER_PROJECTS')]);
         return {canEdit,canAccept,canConfigure};
-      }},payload) ?? {saved:true};
+      }},payload.action === 'beginLink' ? {...payload,workflow:payload.workflowFile} : payload) ?? {saved:true};
   }
   if (payload.action === 'history') {
     if (!Number.isSafeInteger(payload.cursor) || payload.cursor < 0) throw new Error('Invalid history cursor.');

@@ -23,7 +23,7 @@ export function runNumber(link, repo) {
   return Number(match[2]);
 }
 
-async function request(fetcher, token, path, body) {
+export async function request(fetcher, token, path, body) {
   const response = await fetcher('https://api.github.com' + path, {
     method: body === undefined ? 'GET' : 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
@@ -40,6 +40,8 @@ export async function connect(fetcher, config, secret, write = false) {
   const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
   const claims = encode({alg:'RS256',typ:'JWT'}) + '.' + encode({iat:now-60,exp:now+480,iss:secret.appId});
   const jwt = claims + '.' + createSign('RSA-SHA256').update(claims).sign(secret.key, 'base64url');
+  const installation = await request(fetcher, jwt, '/repos/' + config.repo + '/installation');
+  requireValue(String(installation.id) === secret.installation, 'This installation does not cover the repository.');
   const grant = await request(fetcher, jwt, '/app/installations/' + segment(secret.installation) + '/access_tokens', {
     repositories: [config.repo.split('/')[1]], permissions: { actions: write ? 'write' : 'read', contents:'read' }
   });

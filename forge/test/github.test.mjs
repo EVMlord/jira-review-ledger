@@ -16,7 +16,7 @@ function fixture() {
     if (rows.has(project)) throw new Error('configuration changed');
     await set(issue,v);
   }};
-  const store = {...records,setSecret:set,getSecret:records.get,deleteSecret:async k=>rows.delete(k)};
+  const store = {...records,setSecret:async (k,v)=>rows.set(k,v),getSecret:records.get,deleteSecret:async k=>rows.delete(k)};
   const run = {id:42,repository:{id:3},head_repository:{id:3},workflow_id:4,event:'workflow_dispatch',
     head_branch:'main',path:'.github/workflows/ci.yml',head_sha:sha,run_attempt:1,status:'completed',conclusion:'success'};
   const job = {id:5,run_id:42,head_sha:sha,name:'verify',status:'completed',conclusion:'success'};
@@ -30,14 +30,21 @@ function fixture() {
     throw new Error('Unexpected request: '+path);
   };
   const grants = [];
-  const deps = {store,records,project:'10',issue:'100',actor:'human',authorize:async()=>{},
+  let time = Date.now();
+  const advance = () => { time += 6000; };
+  const deps = {store,records,now:()=>time,publisher:{GITHUB_APP_ID:'1',GITHUB_APP_CLIENT_ID:'test',GITHUB_APP_PRIVATE_KEY_B64:Buffer.from(key).toString('base64')},project:'10',issue:'100',actor:'human',authorize:async()=>{},
     capabilities:async()=>({canEdit:true,canConfigure:true,canAccept:true}),
     native:async (_,p)=>({status:p.outcome === 'missing' ? 'missing' : p.currentRevision !== p.checkedRevision ? 'stale' :
       p.outcome === 'pass' ? 'current' : 'failed'}),
     async fetcher(url, options) {
       const path=url.slice('https://api.github.com'.length);
       let data;
-      if (path === '/app/installations/2/access_tokens') {
+      if (url.endsWith('/login/device/code')) data={user_code:'TEST',device_code:'private',expires_in:900};
+      else if (url.endsWith('/login/oauth/access_token')) data={access_token:'user'};
+      else if (path === '/user') data={id:7};
+      else if (path === '/repos/team/app' && options.headers.Authorization === 'Bearer user') data={id:3,full_name:'team/app',permissions:{admin:true}};
+      else if (path === '/repos/team/app/installation') data={id:2};
+      else if (path === '/app/installations/2/access_tokens') {
         grants.push(JSON.parse(options.body)); data={token:'fixture'};
       } else if (path.endsWith('/dispatches')) {
         const {ref,inputs}=JSON.parse(options.body);
@@ -50,10 +57,15 @@ function fixture() {
       return {ok:true,json:async()=>data};
     }};
   const invoke = async (action, data={}) => {
+    if (action === 'configure') {
+      const result = await invoke('beginLink',data);
+      advance();
+      return invoke('finishLink',{handle:result.handle});
+    }
     const view=await teamReview(deps,{action:'view'});
     return teamReview(deps,{action,seq:view.seq,configId:view.config?.id??null,...data});
   };
-  return {invoke,deps,run,job,get,grants};
+  return {invoke,deps,run,job,get,grants,advance};
 }
 
 test('Jira dispatch and GitHub import share evidence, immutable acceptance and retry handling', async () => {
@@ -149,4 +161,59 @@ test('permission loss or a change to the criterion or project policy during acce
     await assert.rejects(invoke('accept',{runId:42,attempt:1}));
     assert.equal((await invoke('view')).history,0);
   }
+});
+
+test('device approval binds actor and project, enforces poll interval and cannot be replayed',async()=>{
+  const {invoke,deps,advance}=fixture();
+  const link=await invoke('beginLink',config);
+  assert.deepEqual(Object.keys(link).sort(),['handle','userCode']);
+  assert.deepEqual(await invoke('finishLink',link),{retryAfter:5});
+  advance();
+  deps.actor='other';
+  await assert.rejects(invoke('finishLink',link));
+  deps.actor='human'; deps.project='20';
+  await assert.rejects(invoke('finishLink',link));
+  deps.project='10';
+  const attempts = await Promise.allSettled([invoke('finishLink',link),invoke('finishLink',link)]);
+  assert.equal(attempts.filter(r=>r.status==='fulfilled').length,1);
+  await assert.rejects(invoke('finishLink',link));
+});
+test('refuses expired or denied authorization, nonadmins and substituted installations',async()=>{
+  for (const fail of ['expired','denied','nonadmin','installation']) {
+    const {invoke,deps,advance}=fixture();
+    const link=await invoke('beginLink',{...config,installation:fail==='installation'?'42':'2'});
+    advance();
+    if (fail==='expired') deps.now=()=>Date.now()+1000000;
+    const fetch=deps.fetcher;
+    deps.fetcher=async (url,options)=>{
+      if(fail==='denied' && url.endsWith('/oauth/access_token')) return {ok:true,json:async()=>({error:'access_denied'})};
+      if(fail==='nonadmin' && url.endsWith('/repos/team/app')) return {ok:true,json:async()=>({full_name:'team/app',id:3,permissions:{admin:false}})};
+      return fetch(url,options);
+    };
+    await assert.rejects(invoke('finishLink',link));
+    assert.equal((await invoke('view')).config,null);
+  }
+});
+
+test('pending sign-in backs off and keeps the original repository settings',async()=>{
+  const {invoke,deps,advance}=fixture();
+  const link=await invoke('beginLink',config);
+  const original=deps.fetcher;
+  let polls=0;
+  deps.fetcher=async (url,options)=>{
+    if (url.endsWith('/oauth/access_token') && ++polls <= 2)
+      return {ok:true,json:async()=>({error:polls===1?'authorization_pending':'slow_down'})};
+    return original(url,options);
+  };
+  advance();
+  assert.equal((await invoke('finishLink',link)).retryAfter,5);
+  advance();
+  assert.equal((await invoke('finishLink',link)).retryAfter,10);
+  advance();
+  assert.equal((await invoke('finishLink',link)).retryAfter,4);
+  advance();
+  await invoke('finishLink',{...link,repo:'other/repo',installation:'3'});
+  const saved=(await invoke('view')).config;
+  assert.equal(saved.repo,config.repo);
+  assert.equal(saved.installation,config.installation);
 });

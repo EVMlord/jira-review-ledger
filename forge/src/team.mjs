@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { beginLink, finishLink, publisherCredentials } from './link.mjs';
 import { ledger } from './ledger.mjs';
 import { connect, runNumber, settings, verifyRun } from './github.mjs';
 
@@ -8,7 +9,7 @@ const digest = value => createHash('sha256').update(JSON.stringify(value)).diges
 const stamp = () => new Date().toISOString();
 const insert = {keyPolicy:'FAIL_IF_EXISTS'};
 
-export async function teamReview({ store, records, project, issue, actor, authorize, capabilities, native, fetcher }, p) {
+export async function teamReview({ store, records, project, issue, actor, authorize, capabilities, native, fetcher, publisher = process.env, now = Date.now }, p) {
   const projectLog = ledger(records, 'github-project-' + project);
   const log = ledger(records, 'github-issue-' + project + '-' + issue);
   const [projectState, state] = await Promise.all([projectLog.latest(), log.latest()]);
@@ -18,7 +19,10 @@ export async function teamReview({ store, records, project, issue, actor, author
   const bindingKey = ref => 'gh-run:' + project + ':' + issue + ':' + ref;
   const revision = state.criterion && cfg ? digest([state.criterion,cfg.repoId,cfg.workflowId,cfg.job,cfg.branch]) : null;
   const evidence = state.evidence;
-  const provider = async write => connect(fetcher, cfg, await store.getSecret(secretKey(cfg.id)), write);
+  const provider = async write => {
+    ensure(cfg.githubAdminId && cfg.appId === publisher.GITHUB_APP_ID, 'A project administrator must verify the GitHub connection.');
+    return connect(fetcher, cfg, publisherCredentials(publisher, cfg.installation), write);
+  };
   const awaitingRun = state.referenceRevision === revision && state.reference !== evidence?.reference;
   const classify = () => {
     const outcome = awaitingRun ? 'missing' : evidence?.outcome ?? 'missing';
@@ -45,21 +49,19 @@ export async function teamReview({ store, records, project, issue, actor, author
       runId:state.reference ? await store.get(bindingKey(state.reference)) ?? null : null,
       decision};
   }
-  await authorize(p.action === 'configure' ? 'configure' : p.action === 'accept' ? 'accept' : 'edit');
+  await authorize(['beginLink','finishLink'].includes(p.action) ? 'configure' : p.action === 'accept' ? 'accept' : 'edit');
   ensure(p.seq === state.seq && (p.configId ?? null) === (cfg?.id ?? null), changed);
-  if (p.action === 'configure') {
-    const conf = settings(p);
-    ensure(typeof p.key === 'string' && p.key.length <= 8192 && /^-----BEGIN (RSA )?PRIVATE KEY-----/.test(p.key) &&
-      [p.appId,p.installation].every(x => typeof x === 'string' && /^[1-9]\d{0,18}$/.test(x)), 'Enter GitHub App credentials for this repository.');
-    const secret = {appId:p.appId,installation:p.installation,key:p.key};
-    const client = await connect(fetcher, conf, secret, conf.dispatch);
-    const id = randomUUID();
-    const config = {...conf,id,repoId:client.repoId,workflowId:client.workflowId};
+  if (p.action === 'beginLink' || p.action === 'finishLink') {
+    const scope = {actor, project, configId:cfg?.id ?? null};
+    const deps = {store, fetcher, publisher, now, scope};
+    if (p.action === 'beginLink') return beginLink(deps, settings(p), p.installation);
+    const result = await finishLink(deps, p.handle);
+    if (!result.config) return result;
     await authorize('configure');
-    await store.setSecret(secretKey(id), secret);
-    await projectLog.append(projectState,{config,actor,operation:'configure',request:id});
-    if (cfg) await store.deleteSecret(secretKey(cfg.id));
-    return;
+    const config = {...result.config, id:randomUUID()};
+    await projectLog.append(projectState,{config,actor,operation:'configure',request:config.id});
+    if (cfg && !cfg.githubAdminId) await store.deleteSecret(secretKey(cfg.id));
+    return {saved:true};
   }
   ensure(cfg, 'Connect a repository first.');
   if (p.action === 'criterion') {
