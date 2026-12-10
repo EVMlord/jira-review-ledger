@@ -11,7 +11,7 @@ cp "$compiler_dir/tools/prepare-ubuntu-boundary.py" "$context/"
 cat > "$context/Dockerfile" <<EOF
 FROM $image
 COPY prepare-ubuntu-boundary.py /tmp/
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bubblewrap ca-certificates git python3-apt binutils gpgv libc6 libcap2 libselinux1 libpcre2-8-0 linux-image-virtual initramfs-tools && /usr/bin/python3 -I /tmp/prepare-ubuntu-boundary.py && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bubblewrap ca-certificates git python3-apt binutils gpgv libc6 libcap2 libselinux1 libpcre2-8-0 iproute2 linux-image-virtual initramfs-tools && /usr/bin/python3 -I /tmp/prepare-ubuntu-boundary.py && rm -rf /var/lib/apt/lists/*
 EOF
 docker build --quiet -t kelft-ci-noble "$context"
 container=$(docker create kelft-ci-noble)
@@ -47,6 +47,7 @@ mountpoint -q /proc || mount -t proc proc /proc
 mountpoint -q /sys || mount -t sysfs sys /sys
 mountpoint -q /dev || mount -t devtmpfs dev /dev
 mount -o remount,rw /
+ip link set lo up || exit 1
 cd /starter
 export HOME=/home/kelftbuild KELFT_SOURCE=/tmp/source KELFT_BIN=/compiler/bin/kelft
 if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups bash -ec '

@@ -30,7 +30,9 @@ On two separate Jira issues, open **Kelft issue key** and click **Show issue key
 
 ### Ubuntu 24.04 x64
 
-The alpha compiler checks the exact Linux loader, libc, bubblewrap, and several libraries. On an Ubuntu host with bubblewrap installed and ordinary-user namespace support, run these commands from the starter directory if the alpha reports a pinned input mismatch. The helper verifies replacement files against the public compiler inventory and scopes them to the compiler process.
+The Alpha 3 Linux x86-64 archive includes `tools/prepare-ubuntu-boundary.py`. On an Ubuntu host with ordinary-user namespace support, an administrator can run `sudo /usr/bin/python3 -I tools/prepare-ubuntu-boundary.py` from the extracted archive to verify the installed Ubuntu packages and register an APT refresh hook. The CI guest uses this method, then runs the compiler as an ordinary user.
+
+For a process-local installation, the following commands use the original pinned libraries. This route requires access to the Ubuntu snapshot archive.
 
 ```sh
 git clone --branch v0.1.0-alpha.3 --depth=1 --no-checkout https://github.com/kelftlang/kelft.git "$HOME/kelft-alpha3-source"
