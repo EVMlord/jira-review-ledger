@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [dev]
-    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', '.github/workflows/standalone-forge.yml']
+    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
     tags: ['forge-binding-v*']
 permissions:
   contents: read
