@@ -4,7 +4,7 @@ A check passed yesterday. Does it still cover the requirement you are reviewing 
 
 Teams can review one commit against designated GitHub Actions jobs within or across workflows, using an All or Any policy. See the [GitHub Actions connection and pilot guide](GITHUB-ACTIONS.md).
 
-To build a separate Jira app, start with the [standalone Kelft issue panel](examples/issue-key/README.md). It registers under its own Forge app ID and reads the current issue key from authenticated resolver context. Review Ledger pins [@evmlord/kelft-forge-binding 0.2.0](https://www.npmjs.com/package/@evmlord/kelft-forge-binding/v/0.2.0). The starter includes the same npm archive and locks its integrity for offline package verification.
+To build a separate Jira app, start with the [standalone Kelft issue panel](examples/issue-key/README.md). It registers under its own Forge app ID and reads the current issue key from authenticated resolver context. Review Ledger pins [@evmlord/kelft-forge-binding 0.2.1](packages/kelft-forge). The starter includes the same npm archive and locks its integrity for offline package verification.
 
 Run the standalone Kelft reviewer below without an Atlassian account. The Jira panel sends a labeled demo revision through Forge Remote to the same reviewer. The approved requirements are in [ReviewLedger.kelft](ReviewLedger.kelft). The [Phase 1 setup and evidence](PHASE-1.md) cover local verification, Linux prerequisites, and both results observed on a real Jira issue.
 
@@ -12,7 +12,7 @@ The [Phase 2 workflow](PHASE-2.md) replaces the panel's demo inputs with an issu
 
 ## Install the public compiler
 
-Use **Kelft v0.1.0-alpha.2**. The walkthrough below uses Windows x64, PowerShell, and the GitHub CLI (`gh`) for download and attestation verification. Native development uses the extracted compiler directly. Published archives also cover macOS and Linux on x86-64 and ARM64. See the [release assets](https://github.com/kelftlang/kelft/releases/tag/v0.1.0-alpha.2) and the [host prerequisites](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.2/docs/install.md).
+Use **Kelft v0.1.0-alpha.3**. The walkthrough below uses Windows x64, PowerShell, and the GitHub CLI (`gh`) for download and attestation verification. Native development uses the extracted compiler directly. Published archives also cover macOS and Linux on x86-64 and ARM64. See the [release assets](https://github.com/kelftlang/kelft/releases/tag/v0.1.0-alpha.3) and the [host prerequisites](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.3/docs/install.md).
 
 Run this in PowerShell. It creates a fresh tool directory and adds Kelft to the current shell's PATH.
 
@@ -21,8 +21,8 @@ $tools = Join-Path $env:TEMP ('review-ledger-kelft-' + [guid]::NewGuid())
 New-Item -ItemType Directory $tools | Out-Null
 Push-Location $tools
 try {
-    $package = 'kelft-v0.1.0-alpha.2-windows-x86_64.zip'
-    gh release download v0.1.0-alpha.2 --repo kelftlang/kelft --pattern $package --pattern SHA256SUMS --pattern attestations.json
+    $package = 'kelft-v0.1.0-alpha.3-windows-x86_64.zip'
+    gh release download v0.1.0-alpha.3 --repo kelftlang/kelft --pattern $package --pattern SHA256SUMS --pattern attestations.json
     if ($LASTEXITCODE) { throw 'Release download failed' }
 
     foreach ($file in @('SHA256SUMS', $package)) {
@@ -101,11 +101,11 @@ The native check, build, and example runs were exercised on Windows x64 using th
 
 The ordering example's **Review evidence** button sends a Kelft-authored event to its authenticated Forge resolver, which executes the compiled Kelft transition. The Forge resolver reads the issue's saved evidence and calls the native classification handler. Kelft chooses the displayed status and reason. Deploy the remote adapter together with all four native source files, including `classify-http.kelft`.
 
-From the repository root, use Node 24.22.1, pnpm 9.15.9, Git, tar, and the public Kelft executable installed above. The build extracts the Wasm emitter and JSON library from the pinned alpha.2 Git tree. Its Kelft build driver grants read access to a temporary build tree and write access to its output directory.
+From the repository root, use Node 24.22.1, pnpm 9.15.9, Git, tar, and the public Kelft executable installed above. The build extracts the Wasm emitter and JSON library from the pinned alpha.3 Git tree. Its Kelft build driver grants read access to a temporary build tree and write access to its output directory.
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
-git clone --filter=blob:none --single-branch --depth=1 --branch v0.1.0-alpha.2 --no-checkout https://github.com/kelftlang/kelft.git build/kelft
+git clone --filter=blob:none --single-branch --depth=1 --branch v0.1.0-alpha.3 --no-checkout https://github.com/kelftlang/kelft.git build/kelft
 $env:KELFT_BIN = (Get-Command kelft).Source
 pnpm --dir forge install --frozen-lockfile
 pnpm --dir forge build
@@ -114,7 +114,7 @@ $env:REVIEW_PANEL_WASM = (Resolve-Path forge/static/review.wasm).Path
 node --test remote/server.test.js forge/test/ledger.test.mjs forge/test/github.test.mjs forge/test/rules.test.mjs
 ```
 
-Set `KELFT_SOURCE` to reuse an existing public compiler Git checkout. The build selects commit `f567c21684362db37e0aa0a68e71e7614502c45a` irrespective of that checkout's current branch. The integration suite uses a locally signed invocation token and compares the panel's rendered decision with the standalone CLI before and after a revision change. An installed Jira run also requires a reachable reviewer, an authenticated Forge development environment, and issue access for the invoking Jira user. The installed browser panel applies rendering commands from the resolver under the existing Forge content policy.
+Set `KELFT_SOURCE` to reuse an existing public compiler Git checkout. The build selects commit `34d01441faf7d6b2b7025ace128f674120fb3f72` irrespective of that checkout's current branch. The integration suite uses a locally signed invocation token and compares the panel's rendered decision with the standalone CLI before and after a revision change. An installed Jira run also requires a reachable reviewer, an authenticated Forge development environment, and issue access for the invoking Jira user. The installed browser panel applies rendering commands from the resolver under the existing Forge content policy.
 
 The build stages the standalone rules and their public JSON library together. With PowerShell 7.3 or later, replay an eligibility decision directly from that directory:
 
@@ -135,7 +135,7 @@ Forge calls four JSON endpoints: `POST /review`, `/classify`, `/ordering` and `/
 
 ### Ubuntu 24.04 VPS
 
-Start from a checkout at `/opt/review-ledger`. Install Node 24, pnpm 9.15.9, bubblewrap, and Caddy. Create a dedicated service account and install the verified public Linux Kelft alpha.2 release in its home directory. Use the architecture matching the host. The example uses an x86-64 VPS and assumes Node is at `/usr/bin/node`; adjust the service's `ExecStart` for another installation. [Public Kelft installation guide](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.2/docs/install.md)
+Start from a checkout at `/opt/review-ledger`. Install Node 24, pnpm 9.15.9, bubblewrap, and Caddy. Create a dedicated service account and install the verified public Linux Kelft alpha.3 release in its home directory. Use the architecture matching the host. The example uses an x86-64 VPS and assumes Node is at `/usr/bin/node`; adjust the service's `ExecStart` for another installation. [Public Kelft installation guide](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.3/docs/install.md)
 
 From the checkout, prepare the dependencies and a small source directory for the broker:
 
@@ -207,9 +207,15 @@ Open a fresh conversation with that agent and supply the issue key and workflow 
 
 ### Rehearse judge access on a fresh Jira site
 
+[Install Review Ledger Judge for Jira](https://developer.atlassian.com/console/install/f5d70f0e-ee23-4c1d-8e94-d0481053c3e0?signature=AYABeP8WMBsloV6Z52FkG4gZwWsAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBdkkhkysg39c3wdi48pFqeAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDCCNwvHlkDMI6iPGmgIBEIA7u%2BCsLcJR6MbjgA1EsbKR%2BF9SKlO3klnMfLte5KBFpzATuaShxgl3O01uL3FbScp5xso2sZ6MfWC56d0AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGSwTLnKQfsk9PP2sQ9QRgeAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM6cW9VM9%2Buma5L4cIAgEQgDsVJbbwedJlfOMGMtaWPFPICjdSEeiqqVAfUY77uE4enbEnB3p8Lo%2FgkGRDQTo75IrGX9fv3apVWb3L9gAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbpfBG%2BoK%2BWBWw6mW3XNUrMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxzjXovatl14JHynIQCARCAO%2BAlRIi4YPqO2JH7%2BdNfk8nyJWh7FXrPCOMhPxqN4OSuGKlvHvSv0n0j97dIAv0zlSKC0oupcH3eBc5EAgAAAAAMAAAQAAAAAAAAAAAAAAAAAPc8Qc6X8QN6iKvAd%2FO8dIz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJufLkO5PSaTjWamw7rxTbE6Mi3abGW1CfBKUaUQUtnMv727zcHsWCQFsSJneBTkicHJuknzMsO9i7q0jt5TA7dZ8M%3D&product=jira). A Jira site administrator can use this link to install the free judge app. [Privacy policy](PRIVACY.md).
+
 1. Build the judge app and Marketplace candidate from the same commit using the build instructions above. Register a separate unlicensed Forge app identity for the judge build. Set the reviewer service's optional `REVIEW_LEDGER_JUDGE_APP_ID` to that registered ARI alongside the primary `REVIEW_LEDGER_APP_ID` and redeploy the service. When deploying the judge Forge manifest, set its `REVIEW_LEDGER_APP_ID` to the judge ARI and its remote URL to that reviewer.
 2. Deploy the judge identity to its Forge production environment. Enable sharing in its developer console and give the installation link to the test site's administrator. Install on the fresh Jira site, enable Rovo for the test users, then configure the Studio agent above.
 3. On a disposable issue use the ordering quickstart to save original ordering and run the original-order implementation. Capture the panel and both agents reporting current for the same run. Change only the requirement to newest first and ask both agents again. Capture stale, both revisions and the original run ID. Confirm the acceptance history is unchanged.
 4. Ask a user lacking access to that issue to retrieve it by key in Studio. Repeat with an unknown key. Neither response should disclose review facts. On each installation create an issue with the same key and distinguishable evidence. Check each panel and both agents return only the local installation's evidence. Save the issue keys, test roles, app versions and results with the rehearsal record.
 
-On December 10, 2026, the KAN-6 development rehearsal used the installed Acceptance Reviewer and a separately configured Studio agent, Review evidence verifier. The panel and both agents reported current when the checked and required revisions were both original. After the requirement changed to newest, all three reported stale for the same passing run, 939235e6-633f-4aa8-85bb-46052cc17c7c. The displayed acceptance history stayed empty. Development version 8.7.0 also clarified that the tool does not read human approval history, which the installed agent confirmed. The Studio agent declined an approval request for an unknown issue and returned no review facts for that issue. On the separate judge site, an ordinary Jira user opened KAN-1 and obtained the ordering decision (missing evidence) through Acceptance Reviewer. Jira denied the same user access to LRQ-1 in a private space. The agent action also failed at the invoking-user Jira access check. Under that same account, a separate Studio verifier draft using the installed MCP tool returned missing for KAN-1 and a generic access failure for LRQ-1 without returning any review facts. This rehearsal used the development app identity. On December 10, the development app on both sites reviewed KAN-1. The original development site retained its current newest-first run (e0761cf6-4a33-4a04-819b-b09394a72a1c). The judge site ran the original-order check (83cf5e5c-02e2-4082-a47d-e31f3dd52ada), then changed its requirement to newest-first. Only the judge-site decision became stale. The panels and Acceptance Reviewer returned their respective local run IDs. This verifies installation isolation for the development app; distribution through a separate judge production app is a separate rehearsal.
+On December 10, 2026, the KAN-6 development rehearsal used the installed Acceptance Reviewer and a separately configured Studio agent, Review evidence verifier. The panel and both agents reported current when the checked and required revisions were both original. After the requirement changed to newest, all three reported stale for the same passing run, 939235e6-633f-4aa8-85bb-46052cc17c7c. The displayed acceptance history stayed empty. Development version 8.7.0 also clarified that the tool does not read human approval history, which the installed agent confirmed. The Studio agent declined an approval request for an unknown issue and returned no review facts for that issue. On the separate judge site, an ordinary Jira user opened KAN-1 and obtained the ordering decision (missing evidence) through Acceptance Reviewer. Jira denied the same user access to LRQ-1 in a private space. The agent action also failed at the invoking-user Jira access check. Under that same account, a separate Studio verifier draft using the installed MCP tool returned missing for KAN-1 and a generic access failure for LRQ-1 without returning any review facts. This rehearsal used the development app identity. On December 10, the development app on both sites reviewed KAN-1. The original development site retained its current newest-first run (e0761cf6-4a33-4a04-819b-b09394a72a1c). The judge site ran the original-order check (83cf5e5c-02e2-4082-a47d-e31f3dd52ada), then changed its requirement to newest-first. Only the judge-site decision became stale. The panels and Acceptance Reviewer returned their respective local run IDs. This verifies installation isolation for the development app.
+
+On December 10, 2026, a site administrator installed Review Ledger Judge 2.0.0 on review-ledger-judge.atlassian.net through the public installation link above. On KAN-1, the production panel initially reported missing evidence. The administrator ran the original-order check once. The panel, Acceptance Reviewer, and the tester's Studio verifier all reported **Current** for run `6fe7580f-ab40-4dd7-9055-9a9b295854f1`. After the administrator changed only the requirement to newest first, all three reported **Stale** for that same passing run. It had checked the original ordering. The panel's acceptance history was empty.
+
+The ordinary tester's Studio verifier draft used the **Read acceptance review** tool from **Review Ledger Judge**. In the same tester session, Jira denied direct access to private issue LRQ-1. Acceptance Reviewer and the Studio verifier returned an access failure without disclosing any review facts. The Studio verifier also returned an access failure for the unknown key LRQ-999999.

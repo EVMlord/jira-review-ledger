@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@evmlord/kelft-forge-binding':
-        specifier: file:vendor/evmlord-kelft-forge-binding-0.2.0.tgz
-        version: file:vendor/evmlord-kelft-forge-binding-0.2.0.tgz
+        specifier: file:vendor/evmlord-kelft-forge-binding-0.2.1.tgz
+        version: file:vendor/evmlord-kelft-forge-binding-0.2.1.tgz
       '@forge/bridge':
         specifier: 7.5.0
         version: 7.5.0(react@18.3.1)(typescript@5.9.2)
@@ -415,9 +415,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@evmlord/kelft-forge-binding@file:vendor/evmlord-kelft-forge-binding-0.2.0.tgz':
-    resolution: {integrity: sha512-mgcPc1yjFRqVFrQgveNNBdKjmWxSnPWkYDVKLnR4yslqyTRRYbXLHIvcqHHvt78uhMkswE/7skjNMz026LFecQ==, tarball: file:vendor/evmlord-kelft-forge-binding-0.2.0.tgz}
-    version: 0.2.0
+  '@evmlord/kelft-forge-binding@file:vendor/evmlord-kelft-forge-binding-0.2.1.tgz':
+    resolution: {integrity: sha512-Jv/W5c5OSWBYGvqEygOldft83m2DU6+KY/g2JHy9tCaEBSPP1KJp7OMKKztfzKVriJvfx/sYSLUT/GxmshVR3A==, tarball: file:vendor/evmlord-kelft-forge-binding-0.2.1.tgz}
+    version: 0.2.1
 
   '@forge/bridge@7.5.0':
     resolution: {integrity: sha512-fB81HJtQYgcwZvYssprcZDsbwZT+tdLYduSvaBlscVfA0ZoX2661GJnzLVgTnpL+kH8HKWCYyObIdpCtYWwDxA==}
@@ -3537,7 +3537,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@evmlord/kelft-forge-binding@file:vendor/evmlord-kelft-forge-binding-0.2.0.tgz': {}
+  '@evmlord/kelft-forge-binding@file:vendor/evmlord-kelft-forge-binding-0.2.1.tgz': {}
 
   '@forge/bridge@7.5.0(react@18.3.1)(typescript@5.9.2)':
     dependencies:
