@@ -10,7 +10,7 @@ import sys
 
 compiler, source, output = map(Path, sys.argv[1:])
 output.mkdir()
-commit = "f567c21684362db37e0aa0a68e71e7614502c45a"
+commit = "34d01441faf7d6b2b7025ace128f674120fb3f72"
 inventory = subprocess.check_output(["git", "-C", source, "show", commit + ":bootstrap/linux-x86_64/supervisor.json"])
 packages = {
     "libc.so.6": "g/glibc/libc6_2.39-0ubuntu8.9_amd64.deb",

@@ -11,7 +11,7 @@
     "forge": "forge"
   },
   "dependencies": {
-    "@evmlord/kelft-forge-binding": "0.2.0",
+    "@evmlord/kelft-forge-binding": "file:../examples/issue-key/vendor/evmlord-kelft-forge-binding-0.2.1.tgz",
     "@forge/api": "8.6.0",
     "@forge/bridge": "7.5.0",
     "@forge/kvs": "2.1.4",
