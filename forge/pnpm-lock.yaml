@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@evmlord/kelft-forge-binding':
+        specifier: 0.2.0
+        version: 0.2.0
       '@forge/api':
         specifier: 8.6.0
         version: 8.6.0(typescript@5.9.2)
@@ -20,9 +23,6 @@ importers:
       '@forge/resolver':
         specifier: 2.0.2
         version: 2.0.2(typescript@5.9.2)
-      kelft-forge-binding:
-        specifier: file:../packages/kelft-forge
-        version: file:../packages/kelft-forge
     devDependencies:
       '@forge/cli':
         specifier: 16.1.0
@@ -420,6 +420,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@evmlord/kelft-forge-binding@0.2.0':
+    resolution: {integrity: sha512-mgcPc1yjFRqVFrQgveNNBdKjmWxSnPWkYDVKLnR4yslqyTRRYbXLHIvcqHHvt78uhMkswE/7skjNMz026LFecQ==}
 
   '@forge/api@8.6.0':
     resolution: {integrity: sha512-8OqPJSvnodQgE2fv1wQHcBb2Oz4lpZx80jC/ItP1HYPGzM6A8bs0Wn2uADQjua917n+4U04XA8AV4MqBWk34Ig==}
@@ -2087,9 +2090,6 @@ packages:
     resolution: {integrity: sha512-p/nXbhSEcu3pZRdkW1OfJhpsVtW1gd4Wa1fnQc9YLiTfAjn0312eMKimbdIQzuZl9aa9xUGaRlP9T/CJE/ditQ==}
     engines: {node: '>=0.10.0'}
 
-  kelft-forge-binding@file:../packages/kelft-forge:
-    resolution: {directory: ../packages/kelft-forge, type: directory}
-
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
 
@@ -3568,6 +3568,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@evmlord/kelft-forge-binding@0.2.0': {}
 
   '@forge/api@8.6.0(typescript@5.9.2)':
     dependencies:
@@ -5557,8 +5559,6 @@ snapshots:
       graceful-fs: 4.2.11
 
   jsonpointer@5.0.1: {}
-
-  kelft-forge-binding@file:../packages/kelft-forge: {}
 
   keyv@4.5.4:
     dependencies:

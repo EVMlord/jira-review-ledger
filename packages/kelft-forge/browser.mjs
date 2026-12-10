@@ -15,7 +15,8 @@ export async function dispatch(workerUrl, binary, state, event) {
   } finally { worker.terminate(); }
 }
 
-export function mountActionPanel({button, output, binaryUrl, workerUrl, startEvent, actions, transition}) {
+export function mountActionPanel({button, output, binaryUrl, workerUrl, startEvent, actions, transition,
+  successEvent = 'decision', retryMessage = 'Retry Review evidence.'}) {
   let generation = 0;
   let binary;
   button.hidden = false;
@@ -40,7 +41,7 @@ export function mountActionPanel({button, output, binaryUrl, workerUrl, startEve
             output.textContent = command.text;
             button.disabled = command.pending;
           } else if (command.type === 'invoke' && Object.hasOwn(actions, command.action)) {
-            try { event = {type:'decision', data:await actions[command.action]()}; }
+            try { event = {type:successEvent, data:await actions[command.action]()}; }
             catch { event = {type:'error'}; }
           } else throw new Error('Unknown review command');
         }
@@ -49,7 +50,7 @@ export function mountActionPanel({button, output, binaryUrl, workerUrl, startEve
       if (current === generation) {
         const detail = error.name === 'SecurityError' ? 'The browser blocked the review worker.' :
           error.message === 'Failed to fetch' ? 'The review module could not be fetched.' : error.message;
-        output.textContent = detail + ' Retry Review evidence.';
+        output.textContent = detail + ' ' + retryMessage;
         button.disabled = false;
       }
     }

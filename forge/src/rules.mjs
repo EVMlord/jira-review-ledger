@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {executeModule} from '../../packages/kelft-forge/worker.mjs';
+import {executeModule} from '@evmlord/kelft-forge-binding/worker';
 import image from './rules-image.mjs';
 
 let module;

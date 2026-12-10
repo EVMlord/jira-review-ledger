@@ -85,6 +85,22 @@ The public Windows x86-64 Kelft v0.1.0-alpha.2 command `kelft check ReviewLedger
 
 Development 6.3.0 was deployed. All 13 Forge/domain tests, seven native-enabled Linux HTTP test groups, and nine standalone Windows CLI checks passed. The Linux broker also evaluated 32 passing checks in one invocation. The real provider runs above used synthetic fixture jobs in a private repository. Their identifiers are omitted.
 
+### Installed multi-check verification on December 10, 2026
+
+The development Jira panel on KAN-7 used Vercel and a dedicated private GitHub Actions repository. The checks below used the installed resolver and real workflow attempts.
+
+| Scenario | Observed result |
+|---|---|
+| Acceptance from an outdated view | Switching the repository override from Any to All made the same mixed evidence ineligible. Trying to accept from the open Any view failed. Editing the criterion separately also invalidated an open eligible view. Removing the reviewer's role caused a permission denial. Acceptance history stayed empty. The original policy, criterion and role were restored. |
+| Evidence identity | Jira rejected a different repository, a run issued for another issue, an audit workflow using a build reference (run `48517466864`), and a build on another branch (run `48517554268`). A successful job with a different name in run `48517256004` left the designated audit check missing. |
+| Skipped, cancelled and rerun jobs | Jira imported the skipped negative job in run `48517278776` as missing. For run `48517735434`, GitHub and Jira both showed the skipped negative job and cancelled unit job. Reimporting run `48516236278` after a rerun showed attempt 2. KAN-5 retained its original attempt-1 acceptance history. |
+| Loss and recovery of provider access | Removing only the pilot repository from the Review Ledger GitHub App installation caused fresh import and acceptance requests to return GitHub HTTP 404. History stayed empty. Restoring repository access allowed import of the same attempt. Service-wide timeouts and 5xx responses have simulated coverage. |
+| Read-only connection | KAN-7 hid **Run from Jira** and issued a reference for a manual GitHub dispatch. Jira imported successful audit run `48522463970`, attempt 1, at commit `6675116d2a4da3a0e60062c67da29854455fe0dc` as current. A temporary development panel control scoped to that reference invoked the installed resolver with the current issue sequence. It returned “This connection permits read-only access.” Refresh retained the same issued reference, and GitHub listed only the manual run for that commit. |
+
+The pilot workflow files were restored to their original tree and the temporary test branch was removed.
+
+The standalone-binding rehearsal repeated the read-only import through the migrated Kelft form. Jira issued a reference for manual audit run `48534139959`. Reopening KAN-7 showed attempt 1 at the selected commit. After restoring the original repository connection and reviewed commit, a fresh view showed **Run from Jira** enabled. Review Ledger development 8.5.0 also returned the expected stale decision on KAN-6 and preserved KAN-5’s mixed evidence and acceptance history.
+
 ### Earlier single-job pilot
 
 The installed development panel retained its verified project connection after the upgrade to 6.0.0. The public reviewer rejected an unsigned `POST /classify` with HTTP 401. The signed issue-panel request returned the native `missing` decision for a newly saved criterion.

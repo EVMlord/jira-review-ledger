@@ -14,15 +14,23 @@ jobs:
     name: Verify review ledger
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Fetch the exact revision of the SHA-256 repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git -c credential.helper='!gh auth git-credential' fetch --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.1
-      - run: node --test forge/test/ledger.test.mjs forge/test/github.test.mjs forge/test/rules.test.mjs
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.9
+      - run: pnpm --dir forge install --frozen-lockfile
+      - run: node --test forge/test/*.test.mjs
       - run: pnpm --dir remote install --frozen-lockfile
       - run: node --test remote/hosting.test.js remote/server.test.js
