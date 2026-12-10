@@ -19,7 +19,8 @@ sudo cp -a "$starter" "$root/starter"
 sudo cp -a "$compiler_dir" "$root/compiler"
 sudo cp "$(command -v node)" "$root/usr/local/bin/node"
 sudo cp -L /etc/resolv.conf "$root/etc/resolv.conf"
-sudo chown -R "$(id -u):$(id -g)" "$root/starter"
+sudo chroot "$root" useradd --create-home --uid 20000 --user-group kelftbuild
+sudo chown -R 20000:20000 "$root/starter"
 # Prepare verified inputs before boot; the guest build runs offline.
 sudo unshare --mount --propagation private bash -eu -c '
   root=$1
@@ -32,7 +33,7 @@ sudo unshare --mount --propagation private bash -eu -c '
     git clone --depth=1 --branch v0.1.0-alpha.2 --no-checkout https://github.com/kelftlang/kelft.git /tmp/source
     python3 ubuntu-runtime.py /compiler/bin/kelft /tmp/source /tmp/alpha-runtime
   "
-' bash "$root" "$(id -u)" "$(id -g)"
+' bash "$root" 20000 20000
 sudo tee "$root/ci-init" >/dev/null <<'GUEST'
 #!/bin/bash
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
@@ -41,7 +42,7 @@ mountpoint -q /sys || mount -t sysfs sys /sys
 mountpoint -q /dev || mount -t devtmpfs dev /dev
 mount -o remount,rw /
 cd /starter
-export HOME=/tmp KELFT_SOURCE=/tmp/source KELFT_BIN=/tmp/alpha-runtime/run-kelft
+export HOME=/home/kelftbuild KELFT_SOURCE=/tmp/source KELFT_BIN=/tmp/alpha-runtime/run-kelft
 if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups bash -ec 'node build.mjs && node --test test.mjs'; then
   echo KELFT_GUEST_BUILD_OK
 fi
