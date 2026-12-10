@@ -7,7 +7,6 @@ import shlex
 import stat
 import subprocess
 import sys
-import urllib.request
 
 compiler, source, output = map(Path, sys.argv[1:])
 output.mkdir()
@@ -35,7 +34,10 @@ for pin in json.loads(inventory)["hostBoundary"]["inputs"]:
     package = packages[host.name]
     archive = output / Path(package).name
     if not archive.exists():
-        urllib.request.urlretrieve("https://snapshot.ubuntu.com/ubuntu/20261001T000000Z/pool/main/" + package, archive)
+        url = "https://snapshot.ubuntu.com/ubuntu/20261001T000000Z/pool/main/" + package
+        print("Fetching", url, flush=True)
+        subprocess.run(["curl", "--fail", "--location", "--retry", "5", "--retry-all-errors",
+                        "--max-time", "75", "--output", archive, url], check=True)
         subprocess.run(["dpkg-deb", "-x", archive, output], check=True)
     library = output / host.relative_to("/")
     if not matches(library, pin):
