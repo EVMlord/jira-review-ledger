@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-export const compilerCommit = 'f567c21684362db37e0aa0a68e71e7614502c45a';
+export const compilerCommit = '34d01441faf7d6b2b7025ace128f674120fb3f72';
 
 /** Stage the public emitter, JSON library and binding in an isolated project. */
 export async function stageProject({directory = tmpdir(), source = process.env.KELFT_SOURCE} = {}) {
@@ -12,7 +12,7 @@ export async function stageProject({directory = tmpdir(), source = process.env.K
   const stage = await mkdtemp(join(resolve(directory), 'review-browser-'));
   if (!source) {
     source = join(stage, 'compiler');
-    execFileSync('git', ['clone', '--depth=1', '--branch', 'v0.1.0-alpha.2', '--no-checkout',
+    execFileSync('git', ['clone', '--depth=1', '--branch', 'v0.1.0-alpha.3', '--no-checkout',
       'https://github.com/kelftlang/kelft.git', source], {stdio:'inherit'});
   }
   execFileSync('git', ['archive', '-o', join(stage, 'source.tar'), compilerCommit, 'selfhost', 'stdlib'],

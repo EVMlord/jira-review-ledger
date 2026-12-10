@@ -1,9 +1,12 @@
 name: Standalone Forge binding
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [dev]
+    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', 'forge/**', 'remote/**', '*.kelft', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
   push:
     branches: [dev]
-    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
+    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', 'forge/**', 'remote/**', '*.kelft', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
     tags: ['forge-binding-v*']
 permissions:
   contents: read
@@ -15,13 +18,13 @@ jobs:
         include:
           - os: windows-2022
             archive: windows-x86_64.zip
-            sha: d710a11f538ade9bb7ecee1377969e62969da4955a83bb2a2357698ebd0ac3e3
+            sha: 55fd988d09e3b956d2a4f33bf16ee55332a715c2302fe3a8c1de2c12dd2adeff
           - os: ubuntu-24.04
             archive: linux-x86_64.tar.gz
-            sha: 1fc5982ccbbeaa14708bfe7093719115f895e734a92b7d0febb5431a81f4b259
+            sha: c3826321d40e53131cd4642f6fc19e6d1d118404ee94fb0d6ba9bdf7e4ea2c38
           - os: macos-15
             archive: macos-arm64.tar.gz
-            sha: ce5a5b4f980c731f16739632bea964ca00a12849b1934613ca790cc105162192
+            sha: b8f4aa51b68c5ad24047a8c73fe259ffe6920339881538a024ce4d6c8f3ff0a1
     runs-on: ${{ matrix.os }}
     steps:
       - name: Fetch the exact revision of the SHA-256 repository
@@ -48,14 +51,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $asset = 'kelft-v0.1.0-alpha.2-' + $env:ARCHIVE
+          $asset = 'kelft-v0.1.0-alpha.3-' + $env:ARCHIVE
           $tools = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'kelft-tools')
           $archive = Join-Path $tools $asset
-          Invoke-WebRequest "https://github.com/kelftlang/kelft/releases/download/v0.1.0-alpha.2/$asset" -OutFile $archive
+          Invoke-WebRequest "https://github.com/kelftlang/kelft/releases/download/v0.1.0-alpha.3/$asset" -OutFile $archive
           if ((Get-FileHash $archive).Hash -ne $env:SHA) { throw 'Compiler checksum mismatch' }
           if ($IsWindows) { Expand-Archive $archive $tools } else { tar -xpf $archive -C $tools }
           $name = if ($IsWindows) { 'kelft.exe' } else { 'kelft' }
           $env:KELFT_BIN = Join-Path $tools "bin/$name"
+          pnpm --dir forge install --frozen-lockfile
+          pnpm --dir remote install --frozen-lockfile
           Copy-Item examples/issue-key (Join-Path $env:RUNNER_TEMP 'starter') -Recurse
           Set-Location (Join-Path $env:RUNNER_TEMP 'starter')
           pnpm install --frozen-lockfile
@@ -63,6 +68,14 @@ jobs:
             bash "$env:GITHUB_WORKSPACE/.github/scripts/ubuntu-starter.sh" (Get-Location).Path $tools
           } else {
             pnpm build
+            $env:KELFT_SOURCE = Join-Path $env:RUNNER_TEMP 'kelft-source'
+            git clone --depth=1 --branch v0.1.0-alpha.3 --no-checkout https://github.com/kelftlang/kelft.git $env:KELFT_SOURCE
+            Push-Location $env:GITHUB_WORKSPACE
+            pnpm --dir forge build
+            git diff --exit-code -- forge/src/panel-image.mjs forge/src/rules-image.mjs remote/wasm
+            $env:REVIEW_PANEL_WASM = (Resolve-Path forge/static/review.wasm).Path
+            node --test forge/test/*.test.mjs remote/hosting.test.js remote/server.test.js
+            Pop-Location
           }
           pnpm test
           node --input-type=module -e "import image from './src/image.mjs'; import {createHash} from 'node:crypto'; const hash=createHash('sha256').update(Buffer.from(image,'base64')).digest('hex'); console.log(hash); if(hash!=='3e3dd08d23356b6040d78894d9b1d20f360c005a0c78ef89605bfea1824923ad')process.exit(1);"
@@ -91,4 +104,4 @@ jobs:
           test "$GITHUB_REF_NAME" = "forge-binding-v$version"
           cd examples/issue-key/vendor
           sha256sum -c SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Kelft Forge binding $version" --notes "Source commit $GITHUB_SHA. Built with Kelft v0.1.0-alpha.2, Node 24.22.1 and pnpm 9.15.9." *.tgz SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Kelft Forge binding $version" --notes "Source commit $GITHUB_SHA. Built with Kelft v0.1.0-alpha.3, Node 24.22.1 and pnpm 9.15.9." *.tgz SHA256SUMS

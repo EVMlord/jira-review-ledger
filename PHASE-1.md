@@ -93,15 +93,15 @@ The directories above contain rehearsal copies. For a new host or source revisio
 
 ### Set up a deployment host
 
-Use an approved Linux x86-64 host with Node 24.22.1, pnpm 9.15.9, GitHub CLI, bubblewrap, and working unprivileged user namespaces. The release identifies Ubuntu 24.04 / glibc 2.39 as the target baseline. Execute the following from the checkout as the intended service user before configuring public ingress. An existing host with an HTTPS reverse proxy is sufficient. Obtain owner approval before arranging paid hosting. [Release installation contract](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.2/docs/install.md)
+Use an approved Linux x86-64 host with Node 24.22.1, pnpm 9.15.9, GitHub CLI, bubblewrap, and working unprivileged user namespaces. The release identifies Ubuntu 24.04 / glibc 2.39 as the target baseline. Execute the following from the checkout as the intended service user before configuring public ingress. An existing host with an HTTPS reverse proxy is sufficient. Obtain owner approval before arranging paid hosting. [Release installation contract](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.3/docs/install.md)
 
 ```sh
 set -eu
 repo=$(pwd)
 install_root=$(mktemp -d)
 cd "$install_root"
-package=kelft-v0.1.0-alpha.2-linux-x86_64.tar.gz
-gh release download v0.1.0-alpha.2 --repo kelftlang/kelft \
+package=kelft-v0.1.0-alpha.3-linux-x86_64.tar.gz
+gh release download v0.1.0-alpha.3 --repo kelftlang/kelft \
   --pattern "$package" --pattern SHA256SUMS --pattern attestations.json
 for asset in SHA256SUMS "$package"; do
   gh attestation verify "$asset" --bundle attestations.json --repo kelftlang/kelft \

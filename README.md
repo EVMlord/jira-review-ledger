@@ -4,7 +4,7 @@ A check passed yesterday. Does it still cover the requirement you are reviewing 
 
 Teams can review one commit against designated GitHub Actions jobs within or across workflows, using an All or Any policy. See the [GitHub Actions connection and pilot guide](GITHUB-ACTIONS.md).
 
-To build a separate Jira app, start with the [standalone Kelft issue panel](examples/issue-key/README.md). It registers under its own Forge app ID and reads the current issue key from authenticated resolver context. Review Ledger pins [@evmlord/kelft-forge-binding 0.2.0](https://www.npmjs.com/package/@evmlord/kelft-forge-binding/v/0.2.0). The starter includes the same npm archive and locks its integrity for offline package verification.
+To build a separate Jira app, start with the [standalone Kelft issue panel](examples/issue-key/README.md). It registers under its own Forge app ID and reads the current issue key from authenticated resolver context. Review Ledger pins [@evmlord/kelft-forge-binding 0.2.1](packages/kelft-forge). The starter includes the same npm archive and locks its integrity for offline package verification.
 
 Run the standalone Kelft reviewer below without an Atlassian account. The Jira panel sends a labeled demo revision through Forge Remote to the same reviewer. The approved requirements are in [ReviewLedger.kelft](ReviewLedger.kelft). The [Phase 1 setup and evidence](PHASE-1.md) cover local verification, Linux prerequisites, and both results observed on a real Jira issue.
 
@@ -12,7 +12,7 @@ The [Phase 2 workflow](PHASE-2.md) replaces the panel's demo inputs with an issu
 
 ## Install the public compiler
 
-Use **Kelft v0.1.0-alpha.2**. The walkthrough below uses Windows x64, PowerShell, and the GitHub CLI (`gh`) for download and attestation verification. Native development uses the extracted compiler directly. Published archives also cover macOS and Linux on x86-64 and ARM64. See the [release assets](https://github.com/kelftlang/kelft/releases/tag/v0.1.0-alpha.2) and the [host prerequisites](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.2/docs/install.md).
+Use **Kelft v0.1.0-alpha.3**. The walkthrough below uses Windows x64, PowerShell, and the GitHub CLI (`gh`) for download and attestation verification. Native development uses the extracted compiler directly. Published archives also cover macOS and Linux on x86-64 and ARM64. See the [release assets](https://github.com/kelftlang/kelft/releases/tag/v0.1.0-alpha.3) and the [host prerequisites](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.3/docs/install.md).
 
 Run this in PowerShell. It creates a fresh tool directory and adds Kelft to the current shell's PATH.
 
@@ -21,8 +21,8 @@ $tools = Join-Path $env:TEMP ('review-ledger-kelft-' + [guid]::NewGuid())
 New-Item -ItemType Directory $tools | Out-Null
 Push-Location $tools
 try {
-    $package = 'kelft-v0.1.0-alpha.2-windows-x86_64.zip'
-    gh release download v0.1.0-alpha.2 --repo kelftlang/kelft --pattern $package --pattern SHA256SUMS --pattern attestations.json
+    $package = 'kelft-v0.1.0-alpha.3-windows-x86_64.zip'
+    gh release download v0.1.0-alpha.3 --repo kelftlang/kelft --pattern $package --pattern SHA256SUMS --pattern attestations.json
     if ($LASTEXITCODE) { throw 'Release download failed' }
 
     foreach ($file in @('SHA256SUMS', $package)) {
@@ -101,11 +101,11 @@ The native check, build, and example runs were exercised on Windows x64 using th
 
 The ordering example's **Review evidence** button sends a Kelft-authored event to its authenticated Forge resolver, which executes the compiled Kelft transition. The Forge resolver reads the issue's saved evidence and calls the native classification handler. Kelft chooses the displayed status and reason. Deploy the remote adapter together with all four native source files, including `classify-http.kelft`.
 
-From the repository root, use Node 24.22.1, pnpm 9.15.9, Git, tar, and the public Kelft executable installed above. The build extracts the Wasm emitter and JSON library from the pinned alpha.2 Git tree. Its Kelft build driver grants read access to a temporary build tree and write access to its output directory.
+From the repository root, use Node 24.22.1, pnpm 9.15.9, Git, tar, and the public Kelft executable installed above. The build extracts the Wasm emitter and JSON library from the pinned alpha.3 Git tree. Its Kelft build driver grants read access to a temporary build tree and write access to its output directory.
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
-git clone --filter=blob:none --single-branch --depth=1 --branch v0.1.0-alpha.2 --no-checkout https://github.com/kelftlang/kelft.git build/kelft
+git clone --filter=blob:none --single-branch --depth=1 --branch v0.1.0-alpha.3 --no-checkout https://github.com/kelftlang/kelft.git build/kelft
 $env:KELFT_BIN = (Get-Command kelft).Source
 pnpm --dir forge install --frozen-lockfile
 pnpm --dir forge build
@@ -114,7 +114,7 @@ $env:REVIEW_PANEL_WASM = (Resolve-Path forge/static/review.wasm).Path
 node --test remote/server.test.js forge/test/ledger.test.mjs forge/test/github.test.mjs forge/test/rules.test.mjs
 ```
 
-Set `KELFT_SOURCE` to reuse an existing public compiler Git checkout. The build selects commit `f567c21684362db37e0aa0a68e71e7614502c45a` irrespective of that checkout's current branch. The integration suite uses a locally signed invocation token and compares the panel's rendered decision with the standalone CLI before and after a revision change. An installed Jira run also requires a reachable reviewer, an authenticated Forge development environment, and issue access for the invoking Jira user. The installed browser panel applies rendering commands from the resolver under the existing Forge content policy.
+Set `KELFT_SOURCE` to reuse an existing public compiler Git checkout. The build selects commit `34d01441faf7d6b2b7025ace128f674120fb3f72` irrespective of that checkout's current branch. The integration suite uses a locally signed invocation token and compares the panel's rendered decision with the standalone CLI before and after a revision change. An installed Jira run also requires a reachable reviewer, an authenticated Forge development environment, and issue access for the invoking Jira user. The installed browser panel applies rendering commands from the resolver under the existing Forge content policy.
 
 The build stages the standalone rules and their public JSON library together. With PowerShell 7.3 or later, replay an eligibility decision directly from that directory:
 
@@ -135,7 +135,7 @@ Forge calls four JSON endpoints: `POST /review`, `/classify`, `/ordering` and `/
 
 ### Ubuntu 24.04 VPS
 
-Start from a checkout at `/opt/review-ledger`. Install Node 24, pnpm 9.15.9, bubblewrap, and Caddy. Create a dedicated service account and install the verified public Linux Kelft alpha.2 release in its home directory. Use the architecture matching the host. The example uses an x86-64 VPS and assumes Node is at `/usr/bin/node`; adjust the service's `ExecStart` for another installation. [Public Kelft installation guide](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.2/docs/install.md)
+Start from a checkout at `/opt/review-ledger`. Install Node 24, pnpm 9.15.9, bubblewrap, and Caddy. Create a dedicated service account and install the verified public Linux Kelft alpha.3 release in its home directory. Use the architecture matching the host. The example uses an x86-64 VPS and assumes Node is at `/usr/bin/node`; adjust the service's `ExecStart` for another installation. [Public Kelft installation guide](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.3/docs/install.md)
 
 From the checkout, prepare the dependencies and a small source directory for the broker:
 

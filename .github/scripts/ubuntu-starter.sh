@@ -17,12 +17,15 @@ docker export "$container" | sudo tar -xpf - -C "$root"
 docker rm "$container"
 sudo cp -a "$starter" "$root/starter"
 sudo cp -a "$compiler_dir" "$root/compiler"
+sudo mkdir "$root/ledger"
+sudo cp -a "$GITHUB_WORKSPACE"/{*.kelft,forge,remote,packages} "$root/ledger/"
+(cd "$GITHUB_WORKSPACE" && sha256sum forge/src/{panel,rules}-image.mjs remote/wasm/*.wasm) | sudo tee "$root/ledger/baseline.sha256" >/dev/null
 sudo cp "$(command -v node)" "$root/usr/local/bin/node"
 sudo cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 sudo chmod 755 "$root"
 if [[ ! -e "$root/dev/null" ]]; then sudo mknod -m 666 "$root/dev/null" c 1 3; fi
 sudo chroot "$root" useradd --create-home --uid 20000 --user-group kelftbuild
-sudo chown -R 20000:20000 "$root/starter" "$root/compiler"
+sudo chown -R 20000:20000 "$root/starter" "$root/compiler" "$root/ledger"
 # Prepare verified inputs before boot; the guest build runs offline.
 sudo unshare --mount --propagation private bash -eu -c '
   root=$1
@@ -32,7 +35,7 @@ sudo unshare --mount --propagation private bash -eu -c '
     export HOME=/tmp
     cd /starter
     export KELFT_SOURCE=/tmp/source
-    git clone --depth=1 --branch v0.1.0-alpha.2 --no-checkout https://github.com/kelftlang/kelft.git /tmp/source
+    git clone --depth=1 --branch v0.1.0-alpha.3 --no-checkout https://github.com/kelftlang/kelft.git /tmp/source
     python3 ubuntu-runtime.py /compiler/bin/kelft /tmp/source /tmp/alpha-runtime
   "
 ' bash "$root" 20000 20000
@@ -45,7 +48,16 @@ mountpoint -q /dev || mount -t devtmpfs dev /dev
 mount -o remount,rw /
 cd /starter
 export HOME=/home/kelftbuild KELFT_SOURCE=/tmp/source KELFT_BIN=/tmp/alpha-runtime/run-kelft
-if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups bash -ec 'node build.mjs && node --test test.mjs'; then
+if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups bash -ec '
+  node build.mjs
+  node --test test.mjs
+  cd /ledger/forge
+  node build-review.mjs
+  cd /ledger
+  sha256sum -c baseline.sha256
+  export REVIEW_PANEL_WASM=/ledger/forge/static/review.wasm
+  node --test forge/test/*.test.mjs remote/hosting.test.js remote/server.test.js
+'; then
   echo KELFT_GUEST_BUILD_OK
 fi
 sync
@@ -55,7 +67,7 @@ sudo chmod 755 "$root/ci-init"
 sudo apt-get update -qq
 sudo apt-get install -y --no-install-recommends qemu-system-x86
 disk=$(mktemp)
-truncate -s 4G "$disk"
+truncate -s 8G "$disk"
 sudo mkfs.ext4 -q -F -d "$root" "$disk"
 accel=tcg
 if [[ -c /dev/kvm ]]; then accel=kvm; fi

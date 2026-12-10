@@ -7,7 +7,7 @@
   "dependencies": {
     "@forge/bridge": "7.5.0",
     "@forge/resolver": "2.0.2",
-    "@evmlord/kelft-forge-binding": "file:vendor/evmlord-kelft-forge-binding-0.2.0.tgz"
+    "@evmlord/kelft-forge-binding": "file:vendor/evmlord-kelft-forge-binding-0.2.1.tgz"
   },
   "devDependencies": {"@forge/cli": "16.1.0", "esbuild": "0.28.2"}
 }
