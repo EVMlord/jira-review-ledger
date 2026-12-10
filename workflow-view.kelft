@@ -26,9 +26,23 @@ fn order_text(values:j::Value) -> string {
     }
     return "["+body+"]";
 }
+fn changed(id:string,saved:j::Value,trim:bool) -> j::Value {
+    let rule:j::Value=j::set(j::parse("{}"),"id",t(id));
+    return j::set(j::set(rule,"saved",saved),"trim",b(trim));
+}
+fn draft(inout ops:Array<j::Value>,id:string,property:string,fields:Array<j::Value>,clean:j::Value,dirty:j::Value) -> void {
+    let rule:j::Value=j::set(j::parse("{}"),"fields",j::Value::Array(fields));
+    let values:j::Value=j::set(j::set(rule,"clean",clean),"dirty",dirty);
+    put(inout ops,id,"draft",j::set(values,"property",t(property)));
+}
 fn decision_text(value:j::Value) -> string { return str(value,"status")+" — "+str(value,"reason"); }
 pub fn ordering(view:j::Value) -> j::Value {
     let mut ops:Array<j::Value> =[];
+    put(inout ops,"more","action",j::parse("{\"name\":\"history\"}"));
+    put(inout ops,"refresh","action",j::parse("{\"name\":\"view\"}"));
+    put(inout ops,"save","action",j::parse("{\"name\":\"edit\",\"inputs\":{\"choice\":\"requirement\"}}"));
+    put(inout ops,"run","action",j::parse("{\"name\":\"run\",\"inputs\":{\"candidate\":\"candidate\"}}"));
+    put(inout ops,"accept","action",j::set(j::parse("{\"name\":\"accept\"}"),"args",j::set(j::parse("{}"),"runId",f(f(view,"run"),"id"))));
     put(inout ops,"requirement","value",f(view,"requirement"));
     put(inout ops,"result","text",t(decision_text(f(view,"decision"))));
     let run:j::Value=f(view,"run");
@@ -41,6 +55,10 @@ pub fn ordering(view:j::Value) -> j::Value {
     let controls:Array<string> = ["requirement","save","run"];
     for id in controls { put(inout ops,id,"disabled",b(!j::boolean(f(view,"canEdit")))); }
     put(inout ops,"accept","disabled",b(!j::boolean(f(view,"canAccept")) || str(f(view,"decision"),"status")!="current"));
+    let fields:Array<j::Value>=[changed("requirement",f(view,"requirement"),false)];
+    draft(inout ops,"run","disabled",fields,b(!j::boolean(f(view,"canEdit"))),b(true));
+    draft(inout ops,"accept","disabled",fields,b(!j::boolean(f(view,"canAccept")) || str(f(view,"decision"),"status")!="current"),b(true));
+    draft(inout ops,"message","text",fields,t(""),t("Save the ordering change before reviewing it."));
     return j::Value::Array(ops);
 }
 fn describe(e:j::Value) -> string {
@@ -62,6 +80,13 @@ fn option(value:j::Value,title:j::Value,selected:bool) -> j::Value {
 pub fn team(view:j::Value) -> j::Value {
     let mut ops:Array<j::Value> =[];
     let cfg:j::Value=f(view,"config");
+    put(inout ops,"connection-form","submit",j::parse("{\"name\":\"beginLink\",\"fields\":{\"repo\":\"repo\",\"workflowFile\":\"workflow\",\"job\":\"job\",\"branch\":\"branch\",\"projectPolicy\":\"projectPolicy\",\"override\":\"override\",\"installation\":\"installation\"},\"checkboxes\":{\"dispatch\":\"dispatch\"}}"));
+    put(inout ops,"github-signin","link",j::parse("\"https://github.com/login/device\""));
+    put(inout ops,"finish-link","action",j::parse("{\"name\":\"finishLink\"}"));
+    put(inout ops,"checks-form","submit",j::parse("{\"name\":\"checks\",\"inputs\":{\"projectPolicy\":\"project-default\",\"override\":\"repo-override\"},\"rows\":{\"field\":\"checks\",\"target\":\"checks\",\"pattern\":\"^(?<workflow>\\\\S+)(?:\\\\s+(?<job>.+))?$\"}}"));
+    put(inout ops,"team-more","action",j::parse("{\"name\":\"history\"}"));
+    put(inout ops,"team-refresh","action",j::parse("{\"name\":\"view\"}"));
+    put(inout ops,"select-repository","action",j::parse("{\"name\":\"selectRepository\",\"numbers\":{\"repoId\":\"repository\"}}"));
     let can_edit:bool=j::boolean(f(view,"canEdit"));
     let admin:bool=j::boolean(f(view,"canConfigure"));
     let repos:Array<j::Value> =j::array(f(view,"repositories"));
@@ -79,6 +104,20 @@ pub fn team(view:j::Value) -> j::Value {
         return j::Value::Array(ops);
     }
     let multi:bool=j::is_array(f(cfg,"checks"));
+    put(inout ops,"save-criterion","action",j::parse("{\"name\":\"criterion\",\"inputs\":{\"text\":\"criterion\"}}"));
+    put(inout ops,"reference","action",j::parse("{\"name\":\"reference\",\"numbers\":{\"workflowId\":\"selected-workflow\"}}"));
+    put(inout ops,"dispatch","action",j::parse("{\"name\":\"dispatch\",\"numbers\":{\"workflowId\":\"selected-workflow\"}}"));
+    put(inout ops,"import-run","action",j::parse("{\"name\":\"import\",\"trimmed\":{\"link\":\"run-url\"}}"));
+    let mut accept_args:j::Value=j::parse("{}");
+    if multi { accept_args=j::set(accept_args,"commit",f(view,"commit")); }
+    else {
+        accept_args=j::set(accept_args,"runId",f(f(view,"evidence"),"id"));
+        accept_args=j::set(accept_args,"attempt",f(f(view,"evidence"),"attempt"));
+    }
+    put(inout ops,"team-accept","action",j::set(j::parse("{\"name\":\"accept\"}"),"args",accept_args));
+    let mut select_commit:j::Value=j::parse("{\"name\":\"selectCommit\",\"trimmed\":{\"sha\":\"commit-sha\"},\"validate\":{\"field\":\"sha\",\"pattern\":\"^[a-f0-9]{40}$\",\"message\":\"Enter a full commit SHA.\"}}");
+    if !can_edit { select_commit=j::set(select_commit,"name",t("previewCommit")); }
+    put(inout ops,"select-commit","action",select_commit);
     let mut checks:Array<j::Value> =[cfg];
     if multi { checks=j::array(f(cfg,"checks")); }
     let mut lines:string="";
@@ -129,6 +168,7 @@ pub fn team(view:j::Value) -> j::Value {
     if present(e) { details="Checked criterion: "+str(e,"criterion")+"\nChecked revision: "+str(e,"revision")+"\nCurrent revision: "+str(view,"revision")+"\n"+describe(e)+"\nDesignated job: "+str(e,"conclusion"); }
     put(inout ops,"details","text",t(details));
     put(inout ops,"open-run","hidden",b(!present(e)));
+    if present(e) { put(inout ops,"open-run","link",f(e,"url")); }
     let mut summary:string="Save a criterion to start a review.";
     if present(f(view,"decision")) { summary=decision_text(f(view,"decision")); }
     let mut rows:Array<j::Value> =[];
@@ -145,7 +185,69 @@ pub fn team(view:j::Value) -> j::Value {
     }
     put(inout ops,"decision","text",t(summary));
     put(inout ops,"check-results","checks",j::Value::Array(rows));
+    let criterion_fields:Array<j::Value>=[changed("criterion",f(view,"criterion"),true)];
+    draft(inout ops,"save-criterion","disabled",criterion_fields,b(true),b(!can_edit));
+    let actions:Array<string>=["reference","dispatch","import-run"];
+    for action in actions {
+        draft(inout ops,action,"disabled",criterion_fields,b(!can_edit || !present(f(view,"revision")) || array_len::<j::Value>(checks)==0),b(true));
+    }
+    let mut acceptance_fields:Array<j::Value>=[changed("criterion",f(view,"criterion"),true)];
+    let mut eligible:bool=str(f(view,"decision"),"status")=="current";
+    if multi {
+        eligible=j::boolean(f(view,"eligible"));
+        array_push::<j::Value>(inout acceptance_fields,changed("commit-sha",f(view,"commit"),true));
+        put(inout ops,"select-commit","disabled",b(false));
+    }
+    draft(inout ops,"team-accept","disabled",acceptance_fields,b(!eligible || !j::boolean(f(view,"canAccept"))),b(true));
     return j::Value::Array(ops);
+}
+pub fn device(view:j::Value) -> j::Value {
+    let mut ops:Array<j::Value>=[];
+    let saved:bool=f(view,"saved")==b(true);
+    if present(f(view,"userCode")) {
+        put(inout ops,"device-code","text",t("Authorize this connection on GitHub using code "+str(view,"userCode")));
+        put(inout ops,"device-prompt","hidden",b(false));
+    } else if saved {
+        put(inout ops,"device-code","text",t(""));
+        put(inout ops,"device-prompt","hidden",b(true));
+    } else {
+        put(inout ops,"device-code","suffix",t(" / Check again in "+str(view,"retryAfter")+" seconds."));
+    }
+    return j::set(j::set(j::parse("{}"),"saved",b(saved)),"commands",j::Value::Array(ops));
+}
+pub fn feedback(workflow:string) -> j::Value {
+    let mut pending:Array<j::Value>=[];
+    let mut success:Array<j::Value>=[];
+    let mut failure:Array<j::Value>=[];
+    let mut message:string="message";
+    let mut fallback:string="Review unavailable. Refresh to try again.";
+    let mut suffix:string="";
+    if workflow=="github" {
+        message="team-message";
+        fallback="Review unavailable.";
+        suffix=" Refresh the team review before retrying.";
+        put(inout pending,"team","disabled",b(true));
+        put(inout pending,"team-refresh","disabled",b(true));
+        put(inout pending,message,"text",t("Loading team review…"));
+        put(inout success,"team","disabled",b(false));
+        put(inout success,"team-refresh","disabled",b(false));
+        put(inout failure,"team-refresh","disabled",b(false));
+    } else {
+        put(inout pending,"controls","disabled",b(true));
+        put(inout pending,message,"text",t("Loading review…"));
+        put(inout success,"controls","disabled",b(false));
+        put(inout failure,"controls","disabled",b(false));
+        let mutations:Array<string>=["save","run","accept"];
+        for id in mutations { put(inout failure,id,"disabled",b(true)); }
+        put(inout failure,"result","text",t(""));
+    }
+    put(inout success,message,"text",t(""));
+    let mut phases:j::Value=j::set(j::parse("{}"),"pending",j::Value::Array(pending));
+    phases=j::set(phases,"success",j::Value::Array(success));
+    phases=j::set(phases,"failure",j::Value::Array(failure));
+    phases=j::set(phases,"message",t(message));
+    phases=j::set(phases,"fallback",t(fallback));
+    return j::set(phases,"suffix",t(suffix));
 }
 pub fn history(workflow:string, record:j::Value) -> string {
     if workflow=="ordering" {

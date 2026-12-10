@@ -19,3 +19,18 @@ pnpm exec forge install --environment development --product jira --site YOUR-SIT
 ```
 
 On two separate Jira issues, open **Kelft issue key** and click **Show issue key**. Each panel should display its own key. The resolver reads it from the Forge invocation context. The app uses the default Custom UI script policy.
+
+### Ubuntu 24.04 x64
+
+The alpha compiler checks the exact Linux loader, libc, bubblewrap, and several libraries. On an Ubuntu host with bubblewrap installed and ordinary-user namespace support, run these commands from the starter directory if the alpha reports a pinned input mismatch. The helper verifies replacement files against the public compiler inventory and scopes them to the compiler process.
+
+```sh
+git clone --branch v0.1.0-alpha.2 --depth=1 --no-checkout https://github.com/kelftlang/kelft.git "$HOME/kelft-alpha2-source"
+export KELFT_SOURCE="$HOME/kelft-alpha2-source"
+python3 ubuntu-runtime.py "$(command -v kelft)" "$KELFT_SOURCE" "$HOME/kelft-alpha2-runtime"
+export KELFT_BIN="$HOME/kelft-alpha2-runtime/run-kelft"
+pnpm build
+pnpm test
+```
+
+The expected SHA-256 of the decoded starter Wasm module is `3e3dd08d23356b6040d78894d9b1d20f360c005a0c78ef89605bfea1824923ad`. The two-issue verification used a separately registered starter in Forge development and displayed KAN-5 and KAN-6.

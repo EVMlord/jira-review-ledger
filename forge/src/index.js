@@ -1,7 +1,7 @@
 import {decide} from './rules.mjs';
 import {panelTransition} from './panel-transition.mjs';
 import Resolver from '@forge/resolver';
-import { conditionalRecords } from 'kelft-forge-binding/storage';
+import { conditionalRecords } from '@evmlord/kelft-forge-binding/storage';
 import api, { invokeRemote, route } from '@forge/api';
 import { kvs, Filter, FilterConditions } from '@forge/kvs';
 import { ledger, change } from './ledger.mjs';
@@ -85,6 +85,9 @@ resolver.define('review', async ({ context, payload }) => {
       }},payload.action === 'beginLink' ? {...payload,workflow:payload.workflowFile} : payload) ?? {saved:true};
     if (payload.action === 'view') return {...result, presentation:decide('teamView', result)};
     if (payload.action === 'history') return presentHistory(result, 'github');
+    if (payload.action === 'beginLink' || payload.action === 'finishLink') {
+      return {...result, device:decide('deviceView',{userCode:result.userCode,saved:result.saved,retryAfter:result.retryAfter})};
+    }
     return result;
   }
   if (payload.action === 'reviewEvidence') {

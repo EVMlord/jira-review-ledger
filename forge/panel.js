@@ -1,7 +1,7 @@
 import { invoke } from '@forge/bridge';
 import './team-panel.js';
-import {applyPresentation} from './presentation.js';
-import { mountActionPanel } from 'kelft-forge-binding';
+import {applyPresentation,formRequests,updateDraft} from './presentation.js';
+import { mountActionPanel } from '@evmlord/kelft-forge-binding';
 
 const el = id => document.getElementById(id);
 let state;
@@ -26,26 +26,18 @@ async function history() {
 async function view() {
   resetReview();
   state = await invoke('review', { action: 'view' });
-  applyPresentation(state.presentation);
+  applyPresentation(state.presentation, undefined, (name,args) => {
+    if (name === 'history') return perform(history);
+    if (name === 'view') return perform(view);
+    return mutate(name,args);
+  });
   el('history').replaceChildren();
   cursor = state.history;
   el('more').hidden = !cursor;
   if (cursor) await history();
 }
 
-async function perform(work) {
-  el('controls').disabled = true;
-  el('message').textContent = 'Loading review…';
-  try {
-    await work();
-    el('message').textContent = '';
-  } catch (error) {
-    el('message').textContent = error.message || 'Review unavailable. Refresh to try again.';
-    state = null;
-    for (const id of ['save','run','accept']) el(id).disabled = true;
-    el('result').textContent = '';
-  } finally { el('controls').disabled = false; }
-}
+const perform = formRequests({message:el('message'),feedback:KELFT_FORM_FEEDBACK.ordering,onError:() => { state = null; }});
 
 function mutate(action, details) {
   return perform(async () => {
@@ -55,14 +47,7 @@ function mutate(action, details) {
 }
 
 el('refresh').onclick = () => perform(view);
-el('save').onclick = () => mutate('edit', { choice: el('requirement').value });
-el('run').onclick = () => mutate('run', { candidate: el('candidate').value });
-el('accept').onclick = () => mutate('accept', { runId: state.run.id });
 el('requirement').onchange = () => {
-  const unsaved = state && state.requirement !== el('requirement').value;
-  el('run').disabled = unsaved || !state?.canEdit;
-  el('accept').disabled = unsaved || !state?.canAccept || state?.decision.status !== 'current';
-  el('message').textContent = unsaved ? 'Save the ordering change before reviewing it.' : '';
+  if (state) updateDraft(state.presentation);
 };
-el('more').onclick = () => perform(history);
 el('example').ontoggle = () => { if (el('example').open) perform(view); };

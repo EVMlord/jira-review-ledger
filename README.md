@@ -4,6 +4,8 @@ A check passed yesterday. Does it still cover the requirement you are reviewing 
 
 Teams can review one commit against designated GitHub Actions jobs within or across workflows, using an All or Any policy. See the [GitHub Actions connection and pilot guide](GITHUB-ACTIONS.md).
 
+To build a separate Jira app, start with the [standalone Kelft issue panel](examples/issue-key/README.md). It registers under its own Forge app ID and reads the current issue key from authenticated resolver context. Review Ledger pins [@evmlord/kelft-forge-binding 0.2.0](https://www.npmjs.com/package/@evmlord/kelft-forge-binding/v/0.2.0). The starter includes the same npm archive and locks its integrity for offline package verification.
+
 Run the standalone Kelft reviewer below without an Atlassian account. The Jira panel sends a labeled demo revision through Forge Remote to the same reviewer. The approved requirements are in [ReviewLedger.kelft](ReviewLedger.kelft). The [Phase 1 setup and evidence](PHASE-1.md) cover local verification, Linux prerequisites, and both results observed on a real Jira issue.
 
 The [Phase 2 workflow](PHASE-2.md) replaces the panel's demo inputs with an issue-scoped ordering requirement, reproducible native task-filter checks, and explicit human acceptance. It includes local verification commands and the live permission and history scenarios.

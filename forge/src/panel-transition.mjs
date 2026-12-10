@@ -1,4 +1,4 @@
-import {executeModule} from '../../packages/kelft-forge/worker.mjs';
+import {executeModule} from '@evmlord/kelft-forge-binding/worker';
 import image from './panel-image.mjs';
 
 let module;
