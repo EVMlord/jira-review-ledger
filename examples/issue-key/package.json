@@ -1,7 +1,6 @@
 {
   "name": "standalone-kelft-issue-key",
   "private": true,
-  "type": "module",
   "packageManager": "pnpm@9.15.9",
   "engines": {"node": "24.22.1"},
   "scripts": {"build": "node build.mjs", "test": "node --test test.mjs"},

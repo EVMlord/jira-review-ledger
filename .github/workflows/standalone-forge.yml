@@ -16,7 +16,7 @@ jobs:
           - os: windows-2022
             archive: windows-x86_64.zip
             sha: d710a11f538ade9bb7ecee1377969e62969da4955a83bb2a2357698ebd0ac3e3
-          - os: ubuntu-24.04
+          - os: ubuntu-22.04
             archive: linux-x86_64.tar.gz
             sha: 1fc5982ccbbeaa14708bfe7093719115f895e734a92b7d0febb5431a81f4b259
           - os: macos-15
@@ -40,9 +40,6 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.9
-      - name: Install the Ubuntu compiler sandbox
-        if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y bubblewrap
       - name: Install public alpha and build independent starter
         shell: pwsh
         env:
@@ -59,17 +56,14 @@ jobs:
           if ($IsWindows) { Expand-Archive $archive $tools } else { tar -xpf $archive -C $tools }
           $name = if ($IsWindows) { 'kelft.exe' } else { 'kelft' }
           $env:KELFT_BIN = Join-Path $tools "bin/$name"
-          if ($IsLinux) {
-            $env:KELFT_SOURCE = Join-Path $env:RUNNER_TEMP 'kelft-source'
-            git clone --depth=1 --branch v0.1.0-alpha.2 --no-checkout https://github.com/kelftlang/kelft.git $env:KELFT_SOURCE
-            $runtime = Join-Path $env:RUNNER_TEMP 'alpha-runtime'
-            python3 examples/issue-key/ubuntu-runtime.py $env:KELFT_BIN $env:KELFT_SOURCE $runtime
-            $env:KELFT_BIN = Join-Path $runtime 'run-kelft'
-          }
           Copy-Item examples/issue-key (Join-Path $env:RUNNER_TEMP 'starter') -Recurse
           Set-Location (Join-Path $env:RUNNER_TEMP 'starter')
           pnpm install --frozen-lockfile
-          pnpm build
+          if ($IsLinux) {
+            bash "$env:GITHUB_WORKSPACE/.github/scripts/ubuntu-starter.sh" (Get-Location).Path $tools
+          } else {
+            pnpm build
+          }
           pnpm test
           node --input-type=module -e "import image from './src/image.mjs'; import {createHash} from 'node:crypto'; const hash=createHash('sha256').update(Buffer.from(image,'base64')).digest('hex'); console.log(hash); if(hash!=='3e3dd08d23356b6040d78894d9b1d20f360c005a0c78ef89605bfea1824923ad')process.exit(1);"
   release:
