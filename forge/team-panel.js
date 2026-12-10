@@ -1,5 +1,6 @@
 import {applyPresentation,formRequests,updateDraft} from './presentation.js';
 import { invoke, router } from '@forge/bridge';
+import {explainReview} from './open-review.js';
 
 const el = id => document.getElementById(id);
 let state;
@@ -61,5 +62,6 @@ let handle;
 el('criterion').oninput = controls;
 el('commit-sha').oninput=controls;
 el('team-refresh').onclick = () => perform(view);
+el('explain-github').onclick = () => perform(() => explainReview('github',state?.commit));
 
 perform(view);

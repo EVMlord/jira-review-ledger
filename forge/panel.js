@@ -1,5 +1,6 @@
 import { invoke } from '@forge/bridge';
 import './team-panel.js';
+import {explainReview} from './open-review.js';
 import {applyPresentation,formRequests,updateDraft} from './presentation.js';
 import { mountActionPanel } from '@evmlord/kelft-forge-binding';
 
@@ -47,6 +48,7 @@ function mutate(action, details) {
 }
 
 el('refresh').onclick = () => perform(view);
+el('explain-ordering').onclick = () => perform(() => explainReview('ordering'));
 el('requirement').onchange = () => {
   if (state) updateDraft(state.presentation);
 };

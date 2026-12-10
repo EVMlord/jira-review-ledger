@@ -23,8 +23,8 @@ function token(claims = {}, key = keys.privateKey) {
     .setProtectedHeader({ alg: 'RS256' }).sign(key);
 }
 
-async function endpoint(t, review, ordering, policy, classifyHttp) {
-  const server = buildServer(app, review, keys.publicKey, ordering, policy, classifyHttp);
+async function endpoint(t, review, ordering, policy, classifyHttp, judgeAppId) {
+  const server = buildServer(app, review, keys.publicKey, ordering, policy, classifyHttp, judgeAppId);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -35,6 +35,14 @@ async function endpoint(t, review, ordering, policy, classifyHttp) {
     return fetch(url + path, { method: 'POST', headers, body });
   };
 }
+
+test('judge and primary installations require their own signed audience', async t => {
+  const judge = app.slice(0,-1) + '2';
+  const post = await endpoint(t, () => JSON.stringify(expected[0][1]), undefined, undefined, undefined, judge);
+  for (const [id,aud,status] of [[app,app,200],[judge,judge,200],[app,judge,401],[judge,app,401]]) {
+    assert.equal((await post(await token({aud,app:{id}}),'{"currentRevision":"rev-1"}')).status,status);
+  }
+});
 
 test('only authenticated requests for the expected app reach the reviewer', async t => {
   let calls = 0;

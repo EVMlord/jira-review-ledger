@@ -23,6 +23,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   buildServer(REVIEW_LEDGER_APP_ID, (...args) => runReviewer(KELFT_BIN, REVIEW_PROJECT, ...args),
     undefined, (...args) => runOrdering(KELFT_BIN, REVIEW_PROJECT, ...args),
     (...args) => runPolicy(KELFT_BIN, REVIEW_PROJECT, ...args),
-    (...args) => runClassifyHttp(KELFT_BIN, REVIEW_PROJECT, ...args))
+    (...args) => runClassifyHttp(KELFT_BIN, REVIEW_PROJECT, ...args), process.env.REVIEW_LEDGER_JUDGE_APP_ID)
     .listen(port, '127.0.0.1');
 }

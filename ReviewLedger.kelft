@@ -21,6 +21,17 @@ app ReviewLedger {
     }
   }
 
+  feature agentReview {
+    must explainDecision: "On an accessible issue, the Acceptance Reviewer and a separate Studio agent retrieve the panel's Kelft decision, requirement revision and available check evidence through one read-only action."
+    must access: "Resolve issue access as the invoking Jira user before reading the installation's ledger. Inaccessible and unknown issues reveal no review facts."
+    must readOnly: "An explanation never dispatches, imports or records acceptance. If evaluation is unavailable, report that the review could not be retrieved."
+    scenario explainRevisionChange {
+      given "A passing check covers the current criterion."
+      when "An editor changes the criterion and each agent independently retrieves the review."
+      then "Both agents and the panel identify the same run and revision mismatch. Acceptance history is unchanged."
+    }
+  }
+
   feature issueReview {
     must requirement: "In the ordering quickstart, the requirement is preserve original order or show newest first. Only changes to that choice affect its revision."
     must check: "In the ordering quickstart, run the registered task filter on fixed inputs. Compare its actual output with the expected task order for the revision being checked."

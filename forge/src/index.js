@@ -6,6 +6,7 @@ import api, { invokeRemote, route } from '@forge/api';
 import { kvs, Filter, FilterConditions } from '@forge/kvs';
 import { ledger, change } from './ledger.mjs';
 import { teamReview } from './team.mjs';
+import {orderingDecision, readReview} from './agent-review.mjs';
 
 async function jira(path, options) {
   const res = await api.asUser().requestJira(path, options);
@@ -33,6 +34,9 @@ resolver.define('reviewTransition', async ({context,payload}) => {
 });
 const slots = conditionalRecords({kvs, Filter, FilterConditions}, 'github-review-record');
 const records = {get:slots.get, set:slots.set, accept:slots.appendUnlessPresent, importCommit:slots.appendPair};
+export const reviewAcceptance = payload => readReview(payload, {
+  getIssue:key => jira(route`/rest/api/3/issue/${key}?fields=project`), store:kvs, records, native
+});
 resolver.define('review', async ({ context, payload }) => {
   const id = context.extension?.issue?.id;
   const actor = context.accountId;
@@ -61,8 +65,7 @@ resolver.define('review', async ({ context, payload }) => {
   const services = {
     now: () => new Date().toISOString(),
     run: (currentRevision, candidate) => native('/ordering', { currentRevision, candidate }),
-    classify: state => native('/classify', { currentRevision: state.requirement,
-      checkedRevision: state.run?.revision ?? '-', outcome: state.run?.outcome ?? 'missing' }),
+    classify: state => orderingDecision(native,state),
     async authorize(action) {
       const current = await accessibleIssue();
       if (current.fields.project.id !== project || !(action === 'accept' ? await reviewer() :

@@ -42,8 +42,9 @@ function reply(status, body) {
   return Response.json(body, {status, headers:{'Cache-Control':'no-store'}});
 }
 
-export function createReviewer(appId, review, keys = forgeKeys, ordering, policy, classifyHttp) {
-  if (!/^ari:cloud:ecosystem::app\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(appId)) {
+export function createReviewer(appId, review, keys = forgeKeys, ordering, policy, classifyHttp, judgeAppId) {
+  const allowedApps = judgeAppId ? [appId,judgeAppId] : [appId];
+  if (!allowedApps.every(id => /^ari:cloud:ecosystem::app\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))) {
     throw new Error('Set REVIEW_LEDGER_APP_ID to the registered Forge app ARI');
   }
   let active = 0;
@@ -53,9 +54,10 @@ export function createReviewer(appId, review, keys = forgeKeys, ordering, policy
       const match = /^Bearer ([^\s]+)$/i.exec(headers.authorization ?? '');
       if (!match) throw new Error('Missing token');
       const { payload } = await jwtVerify(match[1], keys, {
-        issuer: 'forge/invocation-token', audience: appId, algorithms: ['RS256'], requiredClaims: ['exp', 'iat']
+        issuer: 'forge/invocation-token', audience: allowedApps, algorithms: ['RS256'], requiredClaims: ['exp', 'iat']
       });
-      if (payload.app?.id !== appId) throw new Error('Incorrect app');
+      const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+      if (!allowedApps.includes(payload.app?.id) || !audiences.includes(payload.app.id)) throw new Error('Incorrect app');
     } catch {
       return reply(401, { error: 'unauthorized' });
     }

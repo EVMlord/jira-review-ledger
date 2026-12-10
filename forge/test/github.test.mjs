@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { teamReview } from '../src/team.mjs';
+import {readReview} from '../src/agent-review.mjs';
 import { runNumber, verifyRun } from '../src/github.mjs';
 
 const key = generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({format:'pem',type:'pkcs8'}).toString();
@@ -96,6 +97,17 @@ test('one workflow imports mixed jobs atomically and history preserves the Any d
   jobs.push({...job,id:6,name:'test',conclusion:'failure'});
   await invoke('import',{link});
   const all=await invoke('view');
+  async function checkAgent(panel) {
+    const getIssue = async key => ({key,id:deps.issue,fields:{project:{id:deps.project}}});
+    const agent = await readReview({issueKey:'KAN-5',workflow:'github',commit:sha},{...deps,getIssue});
+    assert.equal(agent.eligible,panel.eligible);
+    assert.equal(agent.revision,panel.revision);
+    assert.equal(agent.policy,panel.policy);
+    assert.deepEqual(agent.checks.map(r=>[r.status,r.evidence?.url]),panel.rows.map(r=>[r.status,r.evidence?.url]));
+    assert.equal((await invoke('view')).seq,panel.seq);
+    assert.equal('config' in agent,false);
+  }
+  await checkAgent(all);
   assert.deepEqual(all.rows.map(r=>r.status),['failed','current']);
   assert.equal(all.eligible,false);
   await assert.rejects(invoke('accept',{commit:sha}));
@@ -103,6 +115,7 @@ test('one workflow imports mixed jobs atomically and history preserves the Any d
   assert.equal((await invoke('view')).seq,all.seq);
   await savePolicy('Any');
   const any=await invoke('view');
+  await checkAgent(any);
   assert.equal(any.eligible,true);
   await invoke('accept',{commit:sha});
   await invoke('accept',{commit:sha});
