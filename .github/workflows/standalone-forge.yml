@@ -74,7 +74,7 @@ jobs:
             pnpm --dir forge build
             git diff --exit-code -- forge/src/panel-image.mjs forge/src/rules-image.mjs remote/wasm
             $env:REVIEW_PANEL_WASM = (Resolve-Path forge/static/review.wasm).Path
-            node --test forge/test/*.test.mjs remote/hosting.test.js remote/server.test.js
+            node --test --test-concurrency=1 forge/test/*.test.mjs remote/hosting.test.js remote/server.test.js
             Pop-Location
           }
           pnpm test
