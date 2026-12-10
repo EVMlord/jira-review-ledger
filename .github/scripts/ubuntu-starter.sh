@@ -22,7 +22,7 @@ sudo cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 sudo chmod 755 "$root"
 if [[ ! -e "$root/dev/null" ]]; then sudo mknod -m 666 "$root/dev/null" c 1 3; fi
 sudo chroot "$root" useradd --create-home --uid 20000 --user-group kelftbuild
-sudo chown -R 20000:20000 "$root/starter"
+sudo chown -R 20000:20000 "$root/starter" "$root/compiler"
 # Prepare verified inputs before boot; the guest build runs offline.
 sudo unshare --mount --propagation private bash -eu -c '
   root=$1
