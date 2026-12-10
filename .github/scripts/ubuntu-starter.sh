@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build in Ubuntu 24.04 userspace on a runner kernel that permits ordinary-user namespaces.
+# Boot a disposable Noble guest. The release compiler runs as an ordinary guest
+# user with its normal broker; hosted runner namespace policy stays intact.
 set -euo pipefail
 starter=$1
 compiler_dir=$2
@@ -8,7 +9,7 @@ image=ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef286
 context=$(mktemp -d)
 cat > "$context/Dockerfile" <<EOF
 FROM $image
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bubblewrap ca-certificates curl git python3 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bubblewrap ca-certificates curl git python3 linux-image-virtual initramfs-tools && rm -rf /var/lib/apt/lists/*
 EOF
 docker build --quiet -t kelft-ci-noble "$context"
 container=$(docker create kelft-ci-noble)
@@ -19,7 +20,7 @@ sudo cp -a "$compiler_dir" "$root/compiler"
 sudo cp "$(command -v node)" "$root/usr/local/bin/node"
 sudo cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 sudo chown -R "$(id -u):$(id -g)" "$root/starter"
-# Mount proc and dev only within the transient build mount namespace.
+# Prepare verified inputs before boot; the guest build runs offline.
 sudo unshare --mount --propagation private bash -eu -c '
   root=$1
   mount -t proc proc "$root/proc"
@@ -30,9 +31,34 @@ sudo unshare --mount --propagation private bash -eu -c '
     export KELFT_SOURCE=/tmp/source
     git clone --depth=1 --branch v0.1.0-alpha.2 --no-checkout https://github.com/kelftlang/kelft.git /tmp/source
     python3 ubuntu-runtime.py /compiler/bin/kelft /tmp/source /tmp/alpha-runtime
-    export KELFT_BIN=/tmp/alpha-runtime/run-kelft
-    node build.mjs
-    node --test test.mjs
   "
 ' bash "$root" "$(id -u)" "$(id -g)"
-cp "$root/starter/src/image.mjs" "$starter/src/image.mjs"
+sudo tee "$root/ci-init" >/dev/null <<'GUEST'
+#!/bin/bash
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+mountpoint -q /proc || mount -t proc proc /proc
+mountpoint -q /sys || mount -t sysfs sys /sys
+mountpoint -q /dev || mount -t devtmpfs dev /dev
+mount -o remount,rw /
+cd /starter
+export HOME=/tmp KELFT_SOURCE=/tmp/source KELFT_BIN=/tmp/alpha-runtime/run-kelft
+if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups bash -ec 'node build.mjs && node --test test.mjs'; then
+  echo KELFT_GUEST_BUILD_OK
+fi
+sync
+echo b >/proc/sysrq-trigger
+GUEST
+sudo chmod 755 "$root/ci-init"
+sudo apt-get update -qq
+sudo apt-get install -y --no-install-recommends qemu-system-x86
+disk=$(mktemp)
+truncate -s 4G "$disk"
+sudo mkfs.ext4 -q -F -d "$root" "$disk"
+accel=tcg
+if [[ -c /dev/kvm ]]; then accel=kvm; fi
+sudo timeout 40m qemu-system-x86_64 -accel "$accel" -m 4096 -smp 2 -no-reboot -nographic -nic none \
+  -kernel "$root"/boot/vmlinuz-* -initrd "$root"/boot/initrd.img-* \
+  -drive "file=$disk,format=raw,if=virtio" \
+  -append 'root=/dev/vda rw console=ttyS0 init=/ci-init' | tee "$context/guest.log"
+grep -q '^KELFT_GUEST_BUILD_OK' "$context/guest.log"
+sudo debugfs -R "dump /starter/src/image.mjs $starter/src/image.mjs" "$disk"

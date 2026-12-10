@@ -16,7 +16,7 @@ jobs:
           - os: windows-2022
             archive: windows-x86_64.zip
             sha: d710a11f538ade9bb7ecee1377969e62969da4955a83bb2a2357698ebd0ac3e3
-          - os: ubuntu-22.04
+          - os: ubuntu-24.04
             archive: linux-x86_64.tar.gz
             sha: 1fc5982ccbbeaa14708bfe7093719115f895e734a92b7d0febb5431a81f4b259
           - os: macos-15
