@@ -1,0 +1,76 @@
+name: Standalone Forge binding
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', '.github/workflows/standalone-forge.yml']
+    tags: ['forge-binding-v*']
+permissions:
+  contents: read
+jobs:
+  starter:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            archive: windows-x86_64.zip
+            sha: d710a11f538ade9bb7ecee1377969e62969da4955a83bb2a2357698ebd0ac3e3
+          - os: ubuntu-24.04
+            archive: linux-x86_64.tar.gz
+            sha: 1fc5982ccbbeaa14708bfe7093719115f895e734a92b7d0febb5431a81f4b259
+          - os: macos-15
+            archive: macos-arm64.tar.gz
+            sha: ce5a5b4f980c731f16739632bea964ca00a12849b1934613ca790cc105162192
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - name: Install public alpha and build independent starter
+        shell: pwsh
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          SHA: ${{ matrix.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $asset = 'kelft-v0.1.0-alpha.2-' + $env:ARCHIVE
+          $tools = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'kelft-tools')
+          $archive = Join-Path $tools $asset
+          Invoke-WebRequest "https://github.com/kelftlang/kelft/releases/download/v0.1.0-alpha.2/$asset" -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne $env:SHA) { throw 'Compiler checksum mismatch' }
+          if ($IsWindows) { Expand-Archive $archive $tools } else { tar -xf $archive -C $tools }
+          $name = if ($IsWindows) { 'kelft.exe' } else { 'kelft' }
+          $env:KELFT_BIN = Join-Path $tools "bin/$name"
+          Copy-Item examples/issue-key (Join-Path $env:RUNNER_TEMP 'starter') -Recurse
+          Set-Location (Join-Path $env:RUNNER_TEMP 'starter')
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm test
+          node --input-type=module -e "import image from './src/image.mjs'; import {createHash} from 'node:crypto'; const hash=createHash('sha256').update(Buffer.from(image,'base64')).digest('hex'); console.log(hash); if(hash!=='3e3dd08d23356b6040d78894d9b1d20f360c005a0c78ef89605bfea1824923ad')process.exit(1);"
+  release:
+    if: startsWith(github.ref, 'refs/tags/forge-binding-v')
+    needs: starter
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish verified binding archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./packages/kelft-forge/package.json').version")
+          test "$GITHUB_REF_NAME" = "forge-binding-v$version"
+          cd examples/issue-key/vendor
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Kelft Forge binding $version" --notes "Source commit $GITHUB_SHA. Built with Kelft v0.1.0-alpha.2, Node 24.22.1 and pnpm 9.15.9." *.tgz SHA256SUMS

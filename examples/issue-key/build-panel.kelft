@@ -1,0 +1,11 @@
+import "./selfhost/modules.kelft" as modules;
+import "./selfhost/semantic.kelft" as semantic;
+import "./selfhost/wasm/emitter.kelft" as wasm;
+
+fn main() -> void {
+    let binary: Bytes = wasm::emit_profile(semantic::analyze(modules::load("panel.kelft",".")), "", "browser-events-v1");
+    match write_file("out/panel.wasm", binary) {
+        Result::Ok(value) => {},
+        Result::Error(message) => { eprint(message); exit(1); },
+    }
+}

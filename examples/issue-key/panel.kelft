@@ -1,0 +1,18 @@
+import "./selfhost/json.kelft" as json;
+import "./bridge.kelft" as bridge;
+
+fn main() -> void {
+    let frame: json::Value = json::parse(args()[0]);
+    let event: json::Value = json::field(frame, "event");
+    let kind: string = json::string(json::field(event, "type"));
+    let pending: bool = kind == "show";
+    let mut text: string = "Could not read the issue key. Try again.";
+    if pending { text = "Reading issue key…"; }
+    if kind == "loaded" { text = json::string(json::field(event, "data")); }
+    let mut commands: Array<json::Value> = [bridge::render(bridge::Render {text:text,pending:pending})];
+    if pending {
+        array_push::<json::Value>(inout commands, bridge::invoke(bridge::Invoke {action:"issueKey"}));
+    }
+    let frameOut: json::Value = json::parse("{\"schemaVersion\":\"0.2\",\"state\":{}}");
+    println(json::canonical(json::set(frameOut,"commands",json::Value::Array(commands))));
+}
