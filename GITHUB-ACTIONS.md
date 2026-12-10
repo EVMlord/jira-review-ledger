@@ -99,6 +99,8 @@ The development Jira panel on KAN-7 used Vercel and a dedicated private GitHub A
 
 The pilot workflow files were restored to their original tree and the temporary test branch was removed.
 
+The standalone-binding rehearsal repeated the read-only import through the migrated Kelft form. Jira issued a reference for manual audit run `48534139959`. Reopening KAN-7 showed attempt 1 at the selected commit. After restoring the original repository connection and reviewed commit, a fresh view showed **Run from Jira** enabled. Review Ledger development 8.5.0 also returned the expected stale decision on KAN-6 and preserved KAN-5’s mixed evidence and acceptance history.
+
 ### Earlier single-job pilot
 
 The installed development panel retained its verified project connection after the upgrade to 6.0.0. The public reviewer rejected an unsigned `POST /classify` with HTTP 401. The signed issue-panel request returned the native `missing` decision for a newly saved criterion.
