@@ -12,13 +12,13 @@ import { execute } from '../packages/kelft-forge/worker.mjs';
 const app = 'ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000001';
 const issuer = 'forge/invocation-token';
 const keys = await generateKeyPair('RS256');
-const now = Math.floor(Date.now() / 1000);
 const expected = [
   ['rev-1', {status: 'current', reason: 'The check passed for the current requirement revision.'}],
   ['rev-2', {status: 'stale', reason: 'The check covered a different requirement revision.'}]
 ];
 
 function token(claims = {}, key = keys.privateKey) {
+  const now = Math.floor(Date.now() / 1000);
   return new SignJWT({ app: {id: app}, iss: issuer, aud: app, iat: now, exp: now + 300, ...claims })
     .setProtectedHeader({ alg: 'RS256' }).sign(key);
 }
@@ -48,6 +48,7 @@ test('only authenticated requests for the expected app reach the reviewer', asyn
   let calls = 0;
   const post = await endpoint(t, () => { calls++; });
   const other = await generateKeyPair('RS256');
+  const now = Math.floor(Date.now() / 1000);
   for (const jwt of [null, 'invalid', await token({}, other.privateKey),
     await token({iss: 'other'}), await token({aud: 'other'}), await token({app: {id: 'other'}}),
     await token({exp: now - 1}), await token({exp: undefined}), await token({nbf: now + 300})]) {
