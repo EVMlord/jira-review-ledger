@@ -7,9 +7,11 @@ compiler_dir=$2
 root=$(mktemp -d)
 image=ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486
 context=$(mktemp -d)
+cp "$compiler_dir/tools/prepare-ubuntu-boundary.py" "$context/"
 cat > "$context/Dockerfile" <<EOF
 FROM $image
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bubblewrap ca-certificates curl git python3 linux-image-virtual initramfs-tools && rm -rf /var/lib/apt/lists/*
+COPY prepare-ubuntu-boundary.py /tmp/
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bubblewrap ca-certificates git python3-apt binutils gpgv libc6 libcap2 libselinux1 libpcre2-8-0 linux-image-virtual initramfs-tools && /usr/bin/python3 -I /tmp/prepare-ubuntu-boundary.py && rm -rf /var/lib/apt/lists/*
 EOF
 docker build --quiet -t kelft-ci-noble "$context"
 container=$(docker create kelft-ci-noble)
@@ -36,7 +38,6 @@ sudo unshare --mount --propagation private bash -eu -c '
     cd /starter
     export KELFT_SOURCE=/tmp/source
     git clone --depth=1 --branch v0.1.0-alpha.3 --no-checkout https://github.com/kelftlang/kelft.git /tmp/source
-    python3 ubuntu-runtime.py /compiler/bin/kelft /tmp/source /tmp/alpha-runtime
   "
 ' bash "$root" 20000 20000
 sudo tee "$root/ci-init" >/dev/null <<'GUEST'
@@ -47,7 +48,7 @@ mountpoint -q /sys || mount -t sysfs sys /sys
 mountpoint -q /dev || mount -t devtmpfs dev /dev
 mount -o remount,rw /
 cd /starter
-export HOME=/home/kelftbuild KELFT_SOURCE=/tmp/source KELFT_BIN=/tmp/alpha-runtime/run-kelft
+export HOME=/home/kelftbuild KELFT_SOURCE=/tmp/source KELFT_BIN=/compiler/bin/kelft
 if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups bash -ec '
   node build.mjs
   node --test test.mjs
