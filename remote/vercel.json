@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "{wasm-runner.mjs,wasm/*.wasm}",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/review", "destination": "/api/review" },
+    { "source": "/ordering", "destination": "/api/ordering" },
+    { "source": "/classify", "destination": "/api/classify" },
+    { "source": "/policy", "destination": "/api/policy" }
+  ]
+}

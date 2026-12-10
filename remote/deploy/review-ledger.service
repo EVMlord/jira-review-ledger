@@ -1,0 +1,16 @@
+[Unit]
+Description=Review Ledger native reviewer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=reviewledger
+WorkingDirectory=/opt/review-ledger
+EnvironmentFile=/etc/review-ledger.env
+ExecStart=/usr/bin/node remote/server.js
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

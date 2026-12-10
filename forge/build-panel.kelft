@@ -2,8 +2,8 @@ import "./selfhost/modules.kelft" as modules;
 import "./selfhost/semantic.kelft" as semantic;
 import "./selfhost/wasm/emitter.kelft" as wasm;
 
-fn emit(entry:string, output:string) -> void {
-    let binary:Bytes = wasm::emit_profile(semantic::analyze(modules::load(entry, ".")), "", "browser-events-v1");
+fn emit(entry:string, output:string, profile:string) -> void {
+    let binary:Bytes = wasm::emit_profile(semantic::analyze(modules::load(entry, ".")), "", profile);
     match write_file(output, binary) {
         Result::Ok(value) => {},
         Result::Error(message) => { eprint(message); exit(1); },
@@ -11,6 +11,10 @@ fn emit(entry:string, output:string) -> void {
 }
 
 fn main() -> void {
-    emit("panel.kelft", "out/panel.wasm");
-    emit("review-rules.kelft", "out/review-rules.wasm");
+    emit("panel.kelft", "out/panel.wasm", "browser-events-v1");
+    emit("review-rules.kelft", "out/review-rules.wasm", "browser-events-v1");
+    emit("review.kelft", "out/review.wasm", "wasi-preview1");
+    emit("classify-http.kelft", "out/classify-http.wasm", "wasi-preview1");
+    emit("ordering.kelft", "out/ordering.wasm", "wasi-preview1");
+    emit("policy.kelft", "out/policy.wasm", "wasi-preview1");
 }

@@ -126,3 +126,67 @@ try {
 ```
 
 The returned state contains `disposition: "approved"` and the reason `The reviewed evidence satisfies the effective policy.` Jira supplies the authenticated facts, refreshes provider evidence and performs conditional writes. The local example exercises the decision without recording an acceptance.
+
+## Deploy the reviewer on Ubuntu or Vercel
+
+Forge calls four JSON endpoints: `POST /review`, `/classify`, `/ordering` and `/policy`. Both hosts verify the Forge Invocation Token against Atlassian's signing keys and the registered app ARI. Ubuntu runs Kelft natively. Vercel runs the same programs compiled to WASI WebAssembly. Jira stores the review records through Forge. The reviewer itself is stateless.
+
+### Ubuntu 24.04 VPS
+
+Start from a checkout at `/opt/review-ledger`. Install Node 24, pnpm 9.15.9, bubblewrap, and Caddy. Create a dedicated service account and install the verified public Linux Kelft alpha.2 release in its home directory. Use the architecture matching the host. The example uses an x86-64 VPS and assumes Node is at `/usr/bin/node`; adjust the service's `ExecStart` for another installation. [Public Kelft installation guide](https://github.com/kelftlang/kelft/blob/v0.1.0-alpha.2/docs/install.md)
+
+From the checkout, prepare the dependencies and a small source directory for the broker:
+
+```bash
+sudo useradd --system --create-home --home-dir /var/lib/reviewledger --shell /usr/sbin/nologin reviewledger
+pnpm --dir remote install --prod --frozen-lockfile
+sudo install -d -o reviewledger -g reviewledger /var/lib/reviewledger/programs
+sudo install -m 0644 review.kelft classify-http.kelft ordering.kelft policy.kelft /var/lib/reviewledger/programs/
+```
+
+With the extracted release at `/var/lib/reviewledger/kelft`, verify the service user can run a program. The expected decision is `stale`. The alpha requires unprivileged user namespaces and specific host-library versions; a host update can cause the broker to reject execution. The WSL rehearsal used a process-local wrapper to provide the release's pinned libraries. [Ubuntu compatibility and recovery notes](PHASE-2.md#recovering-the-wsl-development-reviewer)
+
+```bash
+sudo -u reviewledger bwrap --unshare-user --ro-bind / / /bin/true
+sudo -u reviewledger /var/lib/reviewledger/kelft/bin/kelft doctor --json
+sudo -u reviewledger sh -c 'cd /var/lib/reviewledger/programs && /var/lib/reviewledger/kelft/bin/kelft run review.kelft --project-root . -- newest original pass'
+```
+
+Create `/etc/review-ledger.env` with these values, substituting your app ARI and the verified compiler or wrapper path:
+
+```ini
+REVIEW_LEDGER_APP_ID=ari:cloud:ecosystem::app/<your-app-uuid>
+KELFT_BIN=/var/lib/reviewledger/kelft/bin/kelft
+REVIEW_PROJECT=/var/lib/reviewledger/programs
+REVIEW_LEDGER_PORT=8787
+```
+
+```bash
+sudo install -m 0644 remote/deploy/review-ledger.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now review-ledger
+curl -i -X POST http://127.0.0.1:8787/classify
+```
+
+The unsigned probe should return HTTP 401 and `{"error":"unauthorized"}`. Point your reviewer hostname's DNS at the VPS, allow inbound TCP 80/443, and add the supplied site block to your Caddy configuration with your hostname. Validate with `sudo caddy validate --config /etc/caddy/Caddyfile` and reload with `sudo systemctl reload caddy`. Repeat the probe over HTTPS. On updates, install all four Kelft sources together, restart the service, and verify a signed review. [Service unit](remote/deploy/review-ledger.service) · [Caddy site block](remote/deploy/Caddyfile)
+
+### Vercel serverless
+
+1. Push a revision containing the deployment files and all four `remote/wasm/*.wasm` modules. Import the repository in Vercel. Set **Root Directory** to **`remote`**, **Framework Preset** to **Other**, and **Node.js Version** to **24.x**. For a reviewer serving Jira development from `dev`, select `dev` as this Vercel project's production branch.
+2. Set **`REVIEW_LEDGER_APP_ID`** to the registered Forge app ARI for the target deployment environment. Use the repository settings for the build and output directory. Vercel installs `jose` and packages the precompiled programs with the Node function. Compilation credentials and a Kelft toolchain are unnecessary on the service.
+3. Deploy. Use the project's stable HTTPS domain. Ensure Forge can reach that domain without a Vercel login. Probe it with `curl -i -X POST https://YOUR-PROJECT.vercel.app/classify` and confirm the **reviewer's JSON 401** body above. An HTML sign-in page indicates deployment protection intercepted the request. [Function configuration](remote/vercel.json) · [Vercel Node runtime](https://vercel.com/docs/functions/runtimes/node-js)
+
+To regenerate the four Wasm assets after editing Kelft, run the public compiler setup and `pnpm --dir forge build` from the build rehearsal above. Include the regenerated files with the source change. To verify both HTTP backends from a checkout with the public compiler configured, run `pnpm --dir remote install --frozen-lockfile` and `node --test --test-concurrency=1 remote/hosting.test.js remote/server.test.js`. Set `KELFT_BIN` to an absolute executable path for the native comparison and `REVIEW_PANEL_WASM` to the built panel module for the panel rehearsal.
+
+### Connect either host to Forge development
+
+Record the current reviewer URL for rollback. In the shell used for Forge, export the registered `REVIEW_LEDGER_APP_ID` and the new HTTPS origin as `REVIEW_LEDGER_REMOTE_URL`. Build the panel using the steps above and deploy:
+
+```bash
+pnpm --dir forge exec forge deploy --environment development
+pnpm --dir forge exec forge install --upgrade --environment development --product Jira --site YOUR-SITE.atlassian.net
+```
+
+Review any remote-origin change shown by Forge. Open an issue and click **Review evidence** to exercise a real signed request. For this project's rehearsal, KAN-6 should show stale for the original-order run and KAN-5 should retain the Any decision with current, failed, current. On another site use equivalent fixtures. If either check fails, restore the previous origin, redeploy and apply the installation upgrade before decommissioning either host.
+
+Local verification on December 10, 2026 used Ubuntu 24.04 on WSL2 and Node 24. A separate native service restarted, rejected unsigned requests and returned the expected stale decision using a rehearsal signing key. Vercel's Node builder packaged the same public-alpha programs and its local artifact returned signed HTTP 200 responses for all four routes. A hosted Vercel URL and a Jira invocation against that URL are pending the project owner's deployment.
