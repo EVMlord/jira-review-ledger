@@ -58,7 +58,7 @@ if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups ba
   cd /ledger
   sha256sum -c baseline.sha256
   export REVIEW_PANEL_WASM=/ledger/forge/static/review.wasm
-  node --test forge/test/*.test.mjs remote/hosting.test.js remote/server.test.js
+  node --test --test-concurrency=1 forge/test/*.test.mjs remote/hosting.test.js remote/server.test.js
 '; then
   echo KELFT_GUEST_BUILD_OK
 fi
@@ -72,8 +72,9 @@ disk=$(mktemp)
 truncate -s 8G "$disk"
 sudo mkfs.ext4 -q -F -d "$root" "$disk"
 accel=tcg
-if [[ -c /dev/kvm ]]; then accel=kvm; fi
-sudo timeout 40m qemu-system-x86_64 -accel "$accel" -m 4096 -smp 2 -no-reboot -nographic -nic none \
+cpu=max
+if [[ -c /dev/kvm ]]; then accel=kvm; cpu=host; fi
+sudo timeout 40m qemu-system-x86_64 -accel "$accel" -cpu "$cpu" -m 4096 -smp 2 -no-reboot -nographic -nic none \
   -kernel "$root"/boot/vmlinuz-* -initrd "$root"/boot/initrd.img-* \
   -drive "file=$disk,format=raw,if=virtio" \
   -append 'root=/dev/vda rw console=ttyS0 init=/ci-init' | tee "$context/guest.log"
