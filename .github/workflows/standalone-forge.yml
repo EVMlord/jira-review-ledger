@@ -53,9 +53,16 @@ jobs:
           $archive = Join-Path $tools $asset
           Invoke-WebRequest "https://github.com/kelftlang/kelft/releases/download/v0.1.0-alpha.2/$asset" -OutFile $archive
           if ((Get-FileHash $archive).Hash -ne $env:SHA) { throw 'Compiler checksum mismatch' }
-          if ($IsWindows) { Expand-Archive $archive $tools } else { tar -xf $archive -C $tools }
+          if ($IsWindows) { Expand-Archive $archive $tools } else { tar -xpf $archive -C $tools }
           $name = if ($IsWindows) { 'kelft.exe' } else { 'kelft' }
           $env:KELFT_BIN = Join-Path $tools "bin/$name"
+          if ($IsLinux) {
+            $env:KELFT_SOURCE = Join-Path $env:RUNNER_TEMP 'kelft-source'
+            git clone --depth=1 --branch v0.1.0-alpha.2 --no-checkout https://github.com/kelftlang/kelft.git $env:KELFT_SOURCE
+            $runtime = Join-Path $env:RUNNER_TEMP 'alpha-runtime'
+            python3 examples/issue-key/ubuntu-runtime.py $env:KELFT_BIN $env:KELFT_SOURCE $runtime
+            $env:KELFT_BIN = Join-Path $runtime 'run-kelft'
+          }
           Copy-Item examples/issue-key (Join-Path $env:RUNNER_TEMP 'starter') -Recurse
           Set-Location (Join-Path $env:RUNNER_TEMP 'starter')
           pnpm install --frozen-lockfile
