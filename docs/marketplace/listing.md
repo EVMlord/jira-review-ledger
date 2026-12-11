@@ -24,6 +24,8 @@ For a first evaluation, use the built-in ordering example. Run the original impl
 
 ## Support and privacy
 
+Review Ledger uses the unmodified [Marketplace End User Agreement v1](https://www.atlassian.com/licensing/marketplace/end-user-agreement-v1) as its customer terms.
+
 General support is available through [GitHub Issues](https://github.com/EVMlord/jira-review-ledger/issues). Send private privacy requests to buidl@evmlord.dev. The production integration uses Atlassian Forge storage, an authenticated reviewer hosted on Vercel, an optional GitHub connection, and Atlassian Rovo. See the [privacy policy covering both distributions](../../PRIVACY.md).
 
 ## Privacy and security answers
