@@ -1,6 +1,6 @@
 # Judge installation and Marketplace candidate
 
-Both production Forge apps were deployed from one build of [d954bfd](https://github.com/EVMlord/jira-review-ledger/commit/d954bfd28f41116fd26efcc5e701f5c7d06c222d1948c015088047bb24f4a311). Judges can use the [installation link and rehearsal instructions](../../README.md#rehearse-judge-access-on-a-fresh-jira-site). The free Marketplace listing is pending publisher review.
+Both production Forge apps were deployed from one build of [d954bfd](https://github.com/EVMlord/jira-review-ledger/commit/d954bfd28f41116fd26efcc5e701f5c7d06c222d1948c015088047bb24f4a311). Judges can use the [installation link and rehearsal instructions](../../README.md#rehearse-judge-access-on-a-fresh-jira-site). The publisher approved the [free listing materials](listing.md) and [privacy policy v1.1](../../PRIVACY.md). Marketplace submission is pending.
 
 | Production distribution | Forge app ID | Forge version | Passing run on KAN-1 |
 |---|---|---|---|
