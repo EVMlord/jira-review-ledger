@@ -4,6 +4,7 @@ import { reviewContext, decide, canImport, referenceMatches, acceptance as eligi
 import { ledger } from './ledger.mjs';
 import { connect, runNumber, settings, verifyRun } from './github.mjs';
 import { configureChecks, policyReview } from './policy.mjs';
+import { verifiedConfig } from './privacy-record.mjs';
 
 const changed = 'Review changed. Refresh and review the current evidence.';
 const ensure = (condition, message) => { if (!condition) throw new Error(message); };
@@ -14,7 +15,7 @@ export async function teamReview({ store, records, project, issue, actor, author
   const projectLog = ledger(records, 'github-project-' + project);
   const log = ledger(records, 'github-issue-' + project + '-' + issue);
   const [projectState, state] = await Promise.all([projectLog.latest(), log.latest()]);
-  const repositories = projectState.repositories ?? (projectState.config ? [projectState.config] : []);
+  const repositories = (projectState.repositories ?? (projectState.config ? [projectState.config] : [])).map(verifiedConfig);
   const legacyRepoId = projectState.legacyRepoId ?? projectState.config?.repoId;
   const repoId = decide('repository', {selected:state.repoId, historical:Boolean(state.seq),
     legacy:legacyRepoId, ids:repositories.map(c => c.repoId)}) ?? undefined;
@@ -25,12 +26,12 @@ export async function teamReview({ store, records, project, issue, actor, author
   const bindingKey = ref => 'gh-run:' + project + ':' + issue + ':' + ref;
   const evidence = state.evidence;
   const provider = async (write, workflow = cfg) => {
-    ensure(cfg.githubAdminId && cfg.appId === publisher.GITHUB_APP_ID, 'A project administrator must verify the GitHub connection.');
+    ensure(cfg.connectionVerified === true && cfg.appId === publisher.GITHUB_APP_ID, 'A project administrator must verify the GitHub connection.');
     return connect(fetcher, {...cfg,...workflow}, publisherCredentials(publisher, cfg.installation), write);
   };
   const classify = () => native('/classify', decide('classificationInput', {revision,
     referenceRevision:state.referenceRevision, reference:state.reference, evidence}));
-  const append = (updates, operation) => log.append(state, {...state,repoId, ...updates, actor, request:randomUUID(), operation});
+  const append = (updates, operation) => log.append(state, {...state,acceptance:null,repoId, ...updates, actor, request:randomUUID(), operation});
 
   if (p.action === 'history') {
     let cursor = p.cursor;
@@ -77,7 +78,7 @@ export async function teamReview({ store, records, project, issue, actor, author
     const previous = repositories.find(c=>c.repoId === config.repoId);
     if (previous?.checks) config.checks = previous.checks;
     await saveConfig(config);
-    if (previous && !previous.githubAdminId) await store.deleteSecret(secretKey(previous.id));
+    if (previous && !previous.connectionVerified) await store.deleteSecret(secretKey(previous.id));
     return {saved:true};
   }
   ensure(cfg, 'Connect a repository first.');
@@ -147,5 +148,5 @@ export async function teamReview({ store, records, project, issue, actor, author
   // The next project slot must still be empty when the issue decision is written.
   const next = state.seq + 1;
   await authorize('accept');
-  await records.accept(projectLog.key(projectState.seq+1), log.key(next), {...state,seq:next,lastAcceptance:next,acceptance});
+  await records.accept(projectLog.key(projectState.seq+1), log.key(next), {...state,actor,seq:next,lastAcceptance:next,acceptance});
 }

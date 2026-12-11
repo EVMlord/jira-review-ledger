@@ -8,6 +8,11 @@ export function decide(type, data) {
   return executeModule(module, {schemaVersion:'0.2', state:{}, event:{type, data}}).state;
 }
 
+export function presentHistory(page, workflow) {
+  const records = page.records.map(record => ({...record, actor:record.actor ?? 'Former reviewer'}));
+  return {...page, records, lines:records.map(record => decide('historyLine', {record,workflow}))};
+}
+
 export function reviewContext(cfg, criterion) {
   if (!cfg) return {revision:null, policy:undefined};
   const {repoId, branch, workflowId, job, checks, projectPolicy, override} = cfg;
@@ -36,7 +41,7 @@ export function acceptance(facts) {
 export async function alreadyRecorded(log, cursor, selected, actor, identity) {
   while (cursor) {
     const {acceptance:prior} = await log.get(cursor);
-    const action = decide('history', {selected, actor, previous:identity(prior), previousActor:prior.actor});
+    const action = decide('history', {selected, actor, previous:identity(prior), previousActor:prior.actor ?? ''});
     if (action === 'stop') break;
     if (action === 'already-recorded') return true;
     cursor = prior.previous;

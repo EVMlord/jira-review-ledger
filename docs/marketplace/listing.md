@@ -51,5 +51,6 @@ General support is available through [GitHub Issues](https://github.com/EVMlord/
 | read:jira-user | Identify the acting user and check the project role for acceptance. |
 | read:graph:issue:jira | Read visible Jira issue links from Teamwork Graph under the caller's permissions. |
 | storage:app | Save configuration, evidence, acceptance history and short-lived device-flow state in installation-specific storage. |
+| report:personal-data | Report retained account IDs to Atlassian and erase closed-account identifiers from review history. |
 
 The remote host jira-review-ledger.vercel.app validates signed Forge requests and computes Kelft decisions. GitHub API calls to api.github.com verify repository, branch, commit and workflow evidence and can dispatch an authorized workflow. github.com handles GitHub device sign-in. Credentials are provisioned by the publisher in Forge. Jira administrators authorize only their own GitHub installation and repositories.

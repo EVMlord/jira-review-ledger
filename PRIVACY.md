@@ -1,6 +1,6 @@
 # Review Ledger privacy policy
 
-Version 1.1 | Effective December 11, 2026
+Version 1.2 | December 11, 2026
 
 This policy covers Review Ledger for Jira and Review Ledger Judge, both published by EVMlord. It applies to the Forge app, hosted reviewer, and read-only Rovo action in both distributions.
 
@@ -10,7 +10,7 @@ This policy covers Review Ledger for Jira and Review Ledger Judge, both publishe
 |---|---|
 | Open a review | Review Ledger asks Jira whether you can access the issue. It uses issue and project identifiers, your Atlassian account ID, and applicable permissions and project roles to control access and available actions. |
 | Configure or run a check | The app stores the criterion you enter, revision identifiers, policy settings, designated checks, and their results. For the ordering example, evidence includes the expected and observed order. |
-| Connect GitHub | The app verifies the connecting administrator with GitHub and records their numeric GitHub user ID, repository and installation identifiers, and workflow configuration. It uses short-lived credentials for GitHub requests. Pending device sign-in data uses Forge secret storage with a 15-minute expiry. |
+| Connect GitHub | The app checks the connecting user's GitHub identity and repository administrator permission. Installations with privacy reporting enabled store the verification result, repository and installation identifiers, and workflow configuration. Earlier versions stored the numeric GitHub user ID. The reporting upgrade removes that ID from historical configurations and acceptance snapshots. Pending device sign-in data uses Forge secret storage with a 15-minute expiry. |
 | Import or dispatch a workflow | The app exchanges repository, workflow, branch, commit and run information with GitHub. Stored evidence can include job names, run and attempt IDs, provider links, outcomes and the revision checked. Dispatch is available on connections configured for it. |
 | View related work | The app uses the source Jira issue identifier and site context to query Teamwork Graph as the invoking user. It displays up to five visible linked issue keys, summaries and URLs. The graph lookup runs per request. |
 | Record acceptance | The app stores the reviewer's Atlassian account ID, time, reviewed revision, applicable policy and supporting evidence so the team can identify who accepted what. Later edits preserve that history. |
@@ -24,6 +24,8 @@ This policy covers Review Ledger for Jira and Review Ledger Judge, both publishe
 **GitHub** receives requests when a team links a repository, verifies evidence or requests a workflow run. GitHub retains the original workflows and runs under the repository owner's settings.
 
 ## Retention and privacy requests
+
+The reporting upgrade periodically sends retained Atlassian account IDs and their data timestamps to Atlassian's Privacy API. When Atlassian reports an account closed, the app removes the identifier from stored actor fields, including historical acceptances. The team can still see the decision, revision, evidence and time. The review history then labels the actor “Former reviewer.” Each installation processes its own records.
 
 Review Ledger keeps issue evidence, configuration history and acceptance records across edits while the app is installed. Atlassian currently retains Forge-hosted app storage for 28 days after uninstallation. Jira issues, GitHub runs, Rovo conversations and public support posts have their own lifecycles. [Atlassian's Forge storage lifecycle](https://developer.atlassian.com/platform/forge/storage-reference/hosted-storage-data-lifecycle/)
 

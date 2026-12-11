@@ -15,6 +15,10 @@ app:
           record:
             type: any
 modules:
+  scheduledTrigger:
+    - key: privacy-report-cycle
+      function: privacy-report
+      interval: fiveMinute
   rovo:agent:
     - key: acceptance-reviewer
       name: Acceptance Reviewer
@@ -65,6 +69,9 @@ modules:
       resolver:
         function: review
   function:
+    - key: privacy-report
+      handler: privacy.run
+      timeoutSeconds: 240
     - key: agent-review
       handler: index.reviewAcceptance
     - key: review
@@ -76,6 +83,7 @@ permissions:
         - remote: github-api
         - remote: github-login
   scopes:
+    - report:personal-data
     - read:jira-work
     - read:graph:issue:jira
     - read:jira-user

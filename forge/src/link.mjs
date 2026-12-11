@@ -58,6 +58,6 @@ export async function finishLink({store,fetcher,publisher,scope,now},handle) {
     repo.full_name?.toLowerCase() === s.config.repo,'Sign in with a GitHub administrator of the selected repository.');
   const client = await connect(fetcher,s.config,publisherCredentials(publisher,s.installation),s.config.dispatch);
   ensure(repo.id === client.repoId,'GitHub repository identity changed.');
-  return {config:{...s.config,installation:s.installation,appId:s.appId,githubAdminId:user.id,
+  return {config:{...s.config,installation:s.installation,appId:s.appId,connectionVerified:true,
     repoId:client.repoId,workflowId:client.workflowId}};
 }

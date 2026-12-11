@@ -1,4 +1,4 @@
-import {decide} from './rules.mjs';
+import {decide, presentHistory} from './rules.mjs';
 import {panelTransition} from './panel-transition.mjs';
 import Resolver from '@forge/resolver';
 import { conditionalRecords } from '@evmlord/kelft-forge-binding/storage';
@@ -20,10 +20,6 @@ async function native(path, body) {
     body: JSON.stringify(body) });
   if (!res.ok) throw new Error('Native reviewer unavailable. Retry the review.');
   return res.json();
-}
-
-function presentHistory(page, workflow) {
-  return {...page, lines:page.records.map(record => decide('historyLine', {record,workflow}))};
 }
 
 function relatedWork(issue, resolverCloudId) {
