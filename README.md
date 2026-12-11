@@ -2,6 +2,8 @@
 
 A check passed yesterday. Does it still cover the requirement you are reviewing today? Review Ledger compares the revision a check covered with the revision under review. Change the requirement and the same passing result becomes stale.
 
+Judges can [install the app](#rehearse-judge-access-on-a-fresh-jira-site) and [compare the tested judge build with the Marketplace candidate](docs/marketplace/release.md).
+
 Teams can review one commit against designated GitHub Actions jobs within or across workflows, using an All or Any policy. See the [GitHub Actions connection and pilot guide](GITHUB-ACTIONS.md).
 
 To build a separate Jira app, start with the [standalone Kelft issue panel](examples/issue-key/README.md). It registers under its own Forge app ID and reads the current issue key from authenticated resolver context. Review Ledger pins [@evmlord/kelft-forge-binding 0.2.1](packages/kelft-forge). The starter includes the same npm archive and locks its integrity for offline package verification.

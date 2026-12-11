@@ -1,0 +1,109 @@
+{
+    "compiler":  "v0.1.0-alpha.3",
+    "source":  "d954bfd28f41116fd26efcc5e701f5c7d06c222d1948c015088047bb24f4a311",
+    "pnpm":  "9.15.9",
+    "node":  "v24.22.1",
+    "files":  [
+                  {
+                      "path":  "forge/manifest.yml",
+                      "sha256":  "84d9614851d6f97ecf5a2a0df3f65d66e21fa5c477b351563538689c5ad5458f"
+                  },
+                  {
+                      "path":  "forge/pnpm-lock.yaml",
+                      "sha256":  "4a055a1f4ccf8df52e60c97dba8cd7a4742a913cd5f43e7e3a118e99d91031d1"
+                  },
+                  {
+                      "path":  "related-work/linked-issues.cypher",
+                      "sha256":  "a1f69e93e63bf358a69aae7765a267ef2492f00baef86acde105a48a6302af66"
+                  },
+                  {
+                      "path":  "forge/static/index.html",
+                      "sha256":  "f373575f4429abe29bfe3f3cdc17218d4a29ee0b92468883e8fe037e2094ee49"
+                  },
+                  {
+                      "path":  "forge/static/panel.css",
+                      "sha256":  "84b792e33a5d86984e293c961026bafebd72cca35a0dfc5dca27e4978f5c0927"
+                  },
+                  {
+                      "path":  "forge/static/panel.js",
+                      "sha256":  "8ee3a0f06cebe02cdecb7583237d57325ccc518094d6ade26bb4b01829fb0ee4"
+                  },
+                  {
+                      "path":  "forge/static/review.wasm",
+                      "sha256":  "932b89180bc45d030144202c5b83d1ae4355107f8b06e11efd2480d4bb5ce671"
+                  },
+                  {
+                      "path":  "forge/static/review-worker.js",
+                      "sha256":  "4f8b5cecf20aa02cd4666aa9abe8467101cf3a9c6a20927012ab678f3b56f3f7"
+                  },
+                  {
+                      "path":  "forge/src/agent-review.mjs",
+                      "sha256":  "5152c3dbfdc5ea2910434810cf013750b507119217b90c11f9386f74f1fed0a1"
+                  },
+                  {
+                      "path":  "forge/src/github.mjs",
+                      "sha256":  "071a455ddb8fd8a84b5712539d5320358325c47e4361fec9c893d88027f40805"
+                  },
+                  {
+                      "path":  "forge/src/index.js",
+                      "sha256":  "2f59b06be0e017ea81b5ecc2c25d5c875c5ed8e28ddab040685ac24135dddd73"
+                  },
+                  {
+                      "path":  "forge/src/ledger.mjs",
+                      "sha256":  "223b1db5c55b901857259cdaca68752b45cb56cbc873befccf50e8f5f1b39fc4"
+                  },
+                  {
+                      "path":  "forge/src/link.mjs",
+                      "sha256":  "d705be1b8842f153395fee3789ede0e32792e460579a78d40f23caa9b602276a"
+                  },
+                  {
+                      "path":  "forge/src/panel-image.mjs",
+                      "sha256":  "6d4541f0e97925b8776d5f419f10961cb6037dbc09f58b9a374fa245e4844bfb"
+                  },
+                  {
+                      "path":  "forge/src/panel-transition.mjs",
+                      "sha256":  "96bfc520e98c52080c5212f6703ed4b58ca0d1ff61a3d54984355875a7ef172e"
+                  },
+                  {
+                      "path":  "forge/src/policy.mjs",
+                      "sha256":  "5d21c932c901760eb407d6e85256013f15f76192929f25c4278e81348b665d94"
+                  },
+                  {
+                      "path":  "forge/src/related-work.mjs",
+                      "sha256":  "712d68ea070028227900c2f93d31f1d02e97cc73d8cd9b168cc859ec6145bbf8"
+                  },
+                  {
+                      "path":  "forge/src/related-work-labels.mjs",
+                      "sha256":  "17658e7bc30483ff031f99fd427738ad505d87978b8d8d5a91e20f7b0ce1848e"
+                  },
+                  {
+                      "path":  "forge/src/rules.mjs",
+                      "sha256":  "73c42d1b8dc6b750e340d2ce4e716df9ee6f86e4860a277d5fac732247452b13"
+                  },
+                  {
+                      "path":  "forge/src/rules-image.mjs",
+                      "sha256":  "99a42a964913f209cb871b234ac5ef385e4b97b8a859a1c5c591b752321a68b3"
+                  },
+                  {
+                      "path":  "forge/src/team.mjs",
+                      "sha256":  "9a3d446d269b0ca92943de9e36f5183b6aa044befef6c9923adae2cf4e72d85c"
+                  },
+                  {
+                      "path":  "remote/wasm/classify-http.wasm",
+                      "sha256":  "3e4568e05857c329c8e295fd8a1e63f091364f6b09704a40de62c948fd94f680"
+                  },
+                  {
+                      "path":  "remote/wasm/ordering.wasm",
+                      "sha256":  "6dc6339e45508e64ce48e5da09f40573c10338e31aa983c678fb108300a23b88"
+                  },
+                  {
+                      "path":  "remote/wasm/policy.wasm",
+                      "sha256":  "44a9590e9a6bb26189b03ef59c68749667b1d2bb8b38e72ed194dd7913c7a214"
+                  },
+                  {
+                      "path":  "remote/wasm/review.wasm",
+                      "sha256":  "c64dbb62c586cbd0f9141e494afcd599e1e5b559679c61ad87ca934242684c9f"
+                  }
+              ],
+    "algorithm":  "SHA-256 of local Windows build bytes before Forge upload"
+}

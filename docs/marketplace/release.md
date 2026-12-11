@@ -1,0 +1,20 @@
+# Judge installation and Marketplace candidate
+
+Both production Forge apps were deployed from one build of [d954bfd](https://github.com/EVMlord/jira-review-ledger/commit/d954bfd28f41116fd26efcc5e701f5c7d06c222d1948c015088047bb24f4a311). Judges can use the [installation link and rehearsal instructions](../../README.md#rehearse-judge-access-on-a-fresh-jira-site). The free Marketplace listing is pending publisher review.
+
+| Production distribution | Forge app ID | Forge version | Passing run on KAN-1 |
+|---|---|---|---|
+| Review Ledger for Jira (Marketplace candidate) | `3c2506fb-cb89-47ee-8aaf-3acb1f0da9a7` | 3.1.0 | `eb9d6ff7-3805-44ee-8528-e36f66c69112` |
+| Review Ledger Judge (shareable installation) | `f5d70f0e-ee23-4c1d-8e94-d0481053c3e0` | 3.6.0 | `6fe7580f-ab40-4dd7-9055-9a9b295854f1` |
+
+### What the installations share
+
+The panel, resolver, agent, MCP tool and permission scopes came from the same checkout and build directory. Both use the [same graph query](../../related-work/linked-issues.cypher), registered separately for each app, and the same HTTPS reviewer at `jira-review-ledger.vercel.app`. At rehearsal that alias served Vercel deployment `jira-review-ledger-erxhtag7z-evmlords-projects.vercel.app` from the revision above. The [build digest record](build-digests.json) lists SHA-256 fingerprints of the local inputs and generated files before deployment. Forge assigns each app its own identity, version history and installation storage.
+
+### What the live rehearsal verified
+
+On the judge site, each production panel classified its own passing run on KAN-1 as Current for the original requirement and Stale for the revised requirement. The run IDs in the table stayed the same across the criterion change. Neither installation gained an acceptance record.
+
+An authorized reviewer saw the related private issue LRQ-1 in both panels. Acceptance Reviewer identified the corresponding installation’s run and linked issue. An ordinary tester could still review KAN-1 in each panel and saw no related work. The independent Rovo Studio verifier, connected to each production MCP tool in turn, returned that installation’s stale run and withheld the private issue.
+
+These results cover the Rovo agent, Atlassian MCP and Teamwork Graph bonus demonstrations. For the fourth bonus, the publisher must supply a Marketplace listing or review-ticket URL after submission. [Codegeist rules](https://codegeist2026.devpost.com/rules)
