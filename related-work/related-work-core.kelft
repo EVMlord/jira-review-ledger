@@ -1,0 +1,13 @@
+fn main()->void {
+  let words:Array<string>=args();
+  let state:string=words[0];
+  if state == "visible" {
+    println("Linked work");
+  }
+  if state == "empty" {
+    println("No related work to show.");
+  }
+  if state == "unavailable" {
+    println("Related work is unavailable.");
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "0.2",
+  "implementationEntry": "related-work-core.kelft",
+  "allowFiles": [
+    "related-work-core.kelft"
+  ],
+  "contextFiles": [],
+  "policyFile": "policy.json",
+  "fixtureRoot": "fixtures",
+  "adapter": {
+    "id": "codex",
+    "model": null,
+    "billing": "subscription-only",
+    "subscriptionConfirmed": false
+  },
+  "maxRepairs": 0,
+  "verifiers": {
+    "RelatedWork.visible": {
+      "kind": "fixture",
+      "fixture": "visible.json"
+    },
+    "RelatedWork.empty": {
+      "kind": "fixture",
+      "fixture": "empty.json"
+    },
+    "RelatedWork.unavailable": {
+      "kind": "fixture",
+      "fixture": "unavailable.json"
+    }
+  }
+}

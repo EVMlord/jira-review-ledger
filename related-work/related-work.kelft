@@ -1,0 +1,6 @@
+app RelatedWork {
+  intent "Present the result of a permission-filtered Jira linked-work query. The sole command-line argument is visible, empty or unavailable. Print one line of plain text. The host renders only the issue links already visible to this caller. The output is context for review and has no effect on evidence or human acceptance."
+  must visible: when the argument is visible print exactly Linked work
+  must empty: when the argument is empty print exactly No related work to show.
+  must unavailable: when the argument is unavailable print exactly Related work is unavailable.
+}

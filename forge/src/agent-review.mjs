@@ -12,7 +12,7 @@ function runFacts(run) {
   return {id, revision, outcome, attempt, url, sha};
 }
 
-export async function readReview(input, {getIssue, store, records, native}) {
+export async function readReview(input, {getIssue, store, records, native, relatedWork}) {
   const key = input.context?.jira?.issueKey || input.issueKey;
   if (typeof key !== 'string' || !/^[A-Z][A-Z0-9_]*-[1-9]\d*$/i.test(key))
     throw new Error('Provide a Jira issue key.');
@@ -22,7 +22,7 @@ export async function readReview(input, {getIssue, store, records, native}) {
     throw new Error('Use a full GitHub commit SHA.');
 
   const issue = await getIssue(key);
-  const identity = {issueKey:issue.key, workflow,
+  const identity = {issueKey:issue.key, workflow, ...(relatedWork && {relatedWork:await relatedWork(issue)}),
     humanAcceptance:'This tool evaluates evidence only. Human acceptance is recorded separately in Jira and has not been checked.'};
   if (workflow === 'ordering') {
     const state = await ledger(store, issue.id).latest();

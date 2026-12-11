@@ -1,6 +1,11 @@
 app ReviewLedger {
   intent "Help a Jira reviewer decide whether the evidence covers the requirement under review."
 
+  behavior relatedWork {
+    must visibility: "Show only linked Jira work items visible to the invoking reviewer on this site. Hidden links and absent links have the same empty presentation."
+    must independence: "Use the presentation defined in related-work/related-work.kelft. A visible link, an empty graph result or an unavailable graph cannot change the evidence decision, run or eligibility for human acceptance."
+  }
+
   behavior classifyEvidence {
     must current: "A passing check on the current revision is current."
     must stale: "A check on a different revision is stale whether it passed or failed."

@@ -1,10 +1,33 @@
-import { invoke } from '@forge/bridge';
+import { invoke, router } from '@forge/bridge';
 import './team-panel.js';
 import {explainReview} from './open-review.js';
 import {applyPresentation,formRequests,updateDraft} from './presentation.js';
 import { mountActionPanel } from '@evmlord/kelft-forge-binding';
 
 const el = id => document.getElementById(id);
+async function refreshRelatedWork() {
+  const button = el('related-refresh');
+  button.disabled = true;
+  el('related-items').replaceChildren();
+  el('related-label').textContent = 'Loading related work…';
+  try {
+    const {label, items} = await invoke('review', {action:'relatedWork'});
+    el('related-label').textContent = label;
+    for (const item of items) {
+      const row = document.createElement('li');
+      const link = document.createElement('a');
+      link.textContent = [item.key, item.title].filter(Boolean).join(' — ');
+      link.href = item.url;
+      link.onclick = event => { event.preventDefault(); router.open(item.url); };
+      row.append(link);
+      el('related-items').append(row);
+    }
+  } catch {
+    el('related-label').textContent = 'Could not load related work.';
+  } finally { button.disabled = false; }
+}
+el('related-refresh').onclick = refreshRelatedWork;
+refreshRelatedWork();
 let state;
 let cursor;
 const resetReview = mountActionPanel({

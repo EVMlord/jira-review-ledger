@@ -2,7 +2,8 @@ import {decide} from './rules.mjs';
 import {panelTransition} from './panel-transition.mjs';
 import Resolver from '@forge/resolver';
 import { conditionalRecords } from '@evmlord/kelft-forge-binding/storage';
-import api, { invokeRemote, route } from '@forge/api';
+import {linkedWork} from './related-work.mjs';
+import api, { getAppContext, invokeRemote, route } from '@forge/api';
 import { kvs, Filter, FilterConditions } from '@forge/kvs';
 import { ledger, change } from './ledger.mjs';
 import { teamReview } from './team.mjs';
@@ -25,6 +26,13 @@ function presentHistory(page, workflow) {
   return {...page, lines:page.records.map(record => decide('historyLine', {record,workflow}))};
 }
 
+function relatedWork(issue, resolverCloudId) {
+  return linkedWork(issue, () => {
+    const sites = new Set(getAppContext().installation?.contexts.map(site => site.cloudId).filter(Boolean));
+    return {cloudId:resolverCloudId || (sites.size === 1 ? [...sites][0] : null), queryKey:process.env.REVIEW_LEDGER_LINK_QUERY,
+      request:(query, variables) => api.asUser().requestTeamworkGraph(query, variables, 'ReviewLedger_linkedIssues')};
+  });
+}
 const resolver = new Resolver();
 resolver.define('reviewTransition', async ({context,payload}) => {
   const id = context.extension?.issue?.id;
@@ -35,7 +43,7 @@ resolver.define('reviewTransition', async ({context,payload}) => {
 const slots = conditionalRecords({kvs, Filter, FilterConditions}, 'github-review-record');
 const records = {get:slots.get, set:slots.set, accept:slots.appendUnlessPresent, importCommit:slots.appendPair};
 export const reviewAcceptance = payload => readReview(payload, {
-  getIssue:key => jira(route`/rest/api/3/issue/${key}?fields=project`), store:kvs, records, native
+  getIssue:key => jira(route`/rest/api/3/issue/${key}?fields=project`), store:kvs, records, native, relatedWork
 });
 resolver.define('review', async ({ context, payload }) => {
   const id = context.extension?.issue?.id;
@@ -45,6 +53,7 @@ resolver.define('review', async ({ context, payload }) => {
     return jira(route`/rest/api/3/issue/${id}?fields=project`);
   }
   const issue = await accessibleIssue();
+  if (payload.action === 'relatedWork') return relatedWork(issue, context.cloudId);
   const project = issue.fields.project.id;
   const log = ledger(kvs, issue.id);
   async function permissions(permission = 'EDIT_ISSUES') {

@@ -1,3 +1,4 @@
+import './build-related-work.mjs';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { stageProject, runBuild } from '@evmlord/kelft-forge-binding/build';
 import { resolve, join, dirname } from 'node:path';
