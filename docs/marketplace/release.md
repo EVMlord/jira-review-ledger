@@ -1,5 +1,7 @@
 # Judge installation and Marketplace candidate
 
+Atlassian received the free **Review Ledger for Jira 4.0.0** listing on December 11, 2026. The Marketplace dashboard shows **pending approval**. Use [Marketplace review ticket ECOHELP-196451](https://ecosystem.atlassian.net/browse/ECOHELP-196451) as the submission evidence and the [judge installation instructions](../../README.md#rehearse-judge-access-on-a-fresh-jira-site) to test the app during review.
+
 ### Privacy reporting release
 
 The Marketplace candidate and judge app were both deployed as **Forge production 4.0.0** from [6364d6f](https://github.com/EVMlord/jira-review-ledger/commit/6364d6f3c493326d8026d65361bf91e7dcc7128ea7bf8f28c7ef870bf64c6e00). The [release fingerprints](privacy-build-digests.json) cover the panel, resolver, reporting job, manifest and reviewer modules. Existing installations must approve the additional `report:personal-data` permission to receive this major version. The development installation exercised Atlassian’s reserved active and closed test accounts.
@@ -10,7 +12,7 @@ The pilot development job passed Atlassian's reserved-account probe and complete
 
 ### Previous judge rehearsal
 
-Both production Forge apps were deployed from one build of [d954bfd](https://github.com/EVMlord/jira-review-ledger/commit/d954bfd28f41116fd26efcc5e701f5c7d06c222d1948c015088047bb24f4a311). Judges can use the [installation link and rehearsal instructions](../../README.md#rehearse-judge-access-on-a-fresh-jira-site). The publisher approved the [free listing materials](listing.md) and [privacy policy v1.1](../../PRIVACY.md). Marketplace submission is pending.
+The preceding rehearsal used one build of [d954bfd](https://github.com/EVMlord/jira-review-ledger/commit/d954bfd28f41116fd26efcc5e701f5c7d06c222d1948c015088047bb24f4a311). The [listing materials](listing.md) and [privacy policy](../../PRIVACY.md) describe the current release.
 
 | Production distribution | Forge app ID | Forge version | Passing run on KAN-1 |
 |---|---|---|---|
@@ -27,4 +29,4 @@ On the judge site, each production panel classified its own passing run on KAN-1
 
 An authorized reviewer saw the related private issue LRQ-1 in both panels. Acceptance Reviewer identified the corresponding installation’s run and linked issue. An ordinary tester could still review KAN-1 in each panel and saw no related work. The independent Rovo Studio verifier, connected to each production MCP tool in turn, returned that installation’s stale run and withheld the private issue.
 
-These results cover the Rovo agent, Atlassian MCP and Teamwork Graph bonus demonstrations. For the fourth bonus, the publisher must supply a Marketplace listing or review-ticket URL after submission. [Codegeist rules](https://codegeist2026.devpost.com/rules)
+These results cover the Rovo agent, Atlassian MCP and Teamwork Graph bonus demonstrations. The Marketplace review ticket above supplies the evidence for the fourth bonus category. [Codegeist rules](https://codegeist2026.devpost.com/rules)
