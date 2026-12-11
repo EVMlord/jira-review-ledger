@@ -1,8 +1,8 @@
-# Review Ledger Judge privacy policy
+# Review Ledger privacy policy
 
-Version 1.0 | Effective December 10, 2026
+Version 1.1 | Effective December 11, 2026
 
-EVMlord provides Review Ledger Judge for teams evaluating review evidence in Jira. This policy covers the Forge app, its hosted reviewer, and its read-only Rovo action.
+This policy covers Review Ledger for Jira and Review Ledger Judge, both published by EVMlord. It applies to the Forge app, hosted reviewer, and read-only Rovo action in both distributions.
 
 ## What the app uses and why
 
@@ -12,13 +12,14 @@ EVMlord provides Review Ledger Judge for teams evaluating review evidence in Jir
 | Configure or run a check | The app stores the criterion you enter, revision identifiers, policy settings, designated checks, and their results. For the ordering example, evidence includes the expected and observed order. |
 | Connect GitHub | The app verifies the connecting administrator with GitHub and records their numeric GitHub user ID, repository and installation identifiers, and workflow configuration. It uses short-lived credentials for GitHub requests. Pending device sign-in data uses Forge secret storage with a 15-minute expiry. |
 | Import or dispatch a workflow | The app exchanges repository, workflow, branch, commit and run information with GitHub. Stored evidence can include job names, run and attempt IDs, provider links, outcomes and the revision checked. Dispatch is available on connections configured for it. |
+| View related work | The app uses the source Jira issue identifier and site context to query Teamwork Graph as the invoking user. It displays up to five visible linked issue keys, summaries and URLs. The graph lookup runs per request. |
 | Record acceptance | The app stores the reviewer's Atlassian account ID, time, reviewed revision, applicable policy and supporting evidence so the team can identify who accepted what. Later edits preserve that history. |
 
 ## Where information goes
 
-**Atlassian** hosts the Jira integration and the app's installation-specific Forge storage. When you ask a Rovo agent about a review, the action checks your Jira access before returning review facts to Rovo. Depending on the workflow, those facts can include your team's criterion text, decision, revisions, policy, check names, commit and run links. Atlassian processes the conversation under the site's Rovo settings. The action is read-only. Recording acceptance requires a separate human action in Jira.
+**Atlassian** hosts the Jira integration and the app's installation-specific Forge storage. When you ask a Rovo agent about a review, the action checks your Jira access before returning review facts to Rovo. Depending on the workflow, those facts can include your team's criterion text, decision, revisions, policy, check names, commit and run links, and visible linked Jira issue keys, summaries and URLs. Atlassian processes the conversation under the site's Rovo settings. The action is read-only. Recording acceptance requires a separate human action in Jira.
 
-**Vercel** hosts the judge app's Kelft reviewer. Forge sends a signed invocation token and the inputs needed for the calculation, such as a revision identifier, commit SHA, policy and observed outcomes. The reviewer returns the result to Forge. The application stores the review history in Forge. Hosting providers may separately process operational information, such as request timing and errors, in their service logs.
+**Vercel** hosts the Kelft reviewer used by both distributions. Linked-issue titles and URLs are processed in Atlassian and are outside the inputs sent to this reviewer. Forge sends a signed invocation token and the inputs needed for the calculation, such as a revision identifier, commit SHA, policy and observed outcomes. The reviewer returns the result to Forge. The application stores the review history in Forge. Hosting providers may separately process operational information, such as request timing and errors, in their service logs.
 
 **GitHub** receives requests when a team links a repository, verifies evidence or requests a workflow run. GitHub retains the original workflows and runs under the repository owner's settings.
 
