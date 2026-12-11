@@ -20,7 +20,7 @@ docker rm "$container"
 sudo cp -a "$starter" "$root/starter"
 sudo cp -a "$compiler_dir" "$root/compiler"
 sudo mkdir "$root/ledger"
-sudo cp -a "$GITHUB_WORKSPACE"/{*.kelft,forge,remote,packages} "$root/ledger/"
+sudo cp -a "$GITHUB_WORKSPACE"/{*.kelft,forge,remote,packages,related-work} "$root/ledger/"
 (cd "$GITHUB_WORKSPACE" && sha256sum forge/src/{panel,rules}-image.mjs remote/wasm/*.wasm) | sudo tee "$root/ledger/baseline.sha256" >/dev/null
 sudo cp "$(command -v node)" "$root/usr/local/bin/node"
 sudo cp -L /etc/resolv.conf "$root/etc/resolv.conf"

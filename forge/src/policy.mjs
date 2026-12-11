@@ -2,6 +2,7 @@ import {decide, canImport, referenceMatches, acceptance as eligibility, alreadyR
 import {createHash, randomUUID} from 'node:crypto';
 import {ledger} from './ledger.mjs';
 import {runNumber, settings, verifyJobs} from './github.mjs';
+import {acceptanceIdentity} from './privacy-record.mjs';
 
 const requireValue = (ok,message) => { if (!ok) throw new Error(message); };
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -118,7 +119,7 @@ export async function policyReview(ctx,p) {
     }
     if (!changed) return;
     await ctx.authorize('edit');
-    await ctx.records.importCommit(log.key(state.seq+1),{...state,repoId:cfg.repoId,seq:state.seq+1,latestChecks},
+    await ctx.records.importCommit(log.key(state.seq+1),{...state,acceptance:null,actor:ctx.actor,repoId:cfg.repoId,seq:state.seq+1,latestChecks},
       bucket.key(base.seq+1),{seq:base.seq+1,observations});
     return;
   }
@@ -144,8 +145,9 @@ export async function policyReview(ctx,p) {
     for (const observations of batches) eligibility({...facts, observations});
   }
   const snapshot={commit,revision,criterion:state.criterion,config:cfg,policy,rows:review.rows};
-  const identity=hash(snapshot);
-  const duplicate = await alreadyRecorded(log, state.lastAcceptance, identity, ctx.actor, prior => prior.identity);
+  const identity=acceptanceIdentity(snapshot);
+  const duplicate = await alreadyRecorded(log, state.lastAcceptance, identity, ctx.actor,
+    prior => prior.rows ? acceptanceIdentity(prior) : prior.identity);
   if (eligibility({...facts, alreadyRecorded:duplicate}) === 'already-recorded') {
     await ctx.authorize('accept');
     return;
@@ -153,5 +155,5 @@ export async function policyReview(ctx,p) {
   const acceptance={...snapshot,actor:ctx.actor,identity,at:new Date().toISOString(),previous:state.lastAcceptance};
   const seq=state.seq+1;
   await ctx.authorize('accept');
-  await ctx.records.accept(ctx.projectLog.key(ctx.projectState.seq+1),log.key(seq),{...state,seq,lastAcceptance:seq,acceptance});
+  await ctx.records.accept(ctx.projectLog.key(ctx.projectState.seq+1),log.key(seq),{...state,actor:ctx.actor,seq,lastAcceptance:seq,acceptance});
 }
