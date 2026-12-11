@@ -107,6 +107,8 @@ The installed development panel retained its verified project connection after t
 
 The pilot used a temporary HTTPS tunnel to the Ubuntu reviewer. Ubuntu could not reach Atlassian's signing-key host directly during the rehearsal. A loopback CONNECT proxy on Windows restricted to that hostname and port 443 allowed Node to retrieve the public keys over end-to-end TLS. The adapter continued to check the Forge token. A healthy public ingress alone does not establish that the adapter can retrieve signing keys.
 
+This table records the first single-job rehearsal. For current verification status, see [Installed multi-check verification on December 10, 2026](#installed-multi-check-verification-on-december-10-2026).
+
 | Scenario | Local evidence | Installed Jira + GitHub |
 |---|---|---|
 | Issue reference, run in GitHub and import | Passed with a simulated provider | Passed through a manual GitHub Actions API dispatch. Jira showed the matching commit and attempt as current. |
