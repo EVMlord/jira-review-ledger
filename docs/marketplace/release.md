@@ -1,5 +1,13 @@
 # Judge installation and Marketplace candidate
 
+### Privacy reporting release
+
+The Marketplace candidate and judge app were both deployed as **Forge production 4.0.0** from [6364d6f](https://github.com/EVMlord/jira-review-ledger/commit/6364d6f3c493326d8026d65361bf91e7dcc7128ea7bf8f28c7ef870bf64c6e00). The [release fingerprints](privacy-build-digests.json) cover the panel, resolver, reporting job, manifest and reviewer modules. Existing installations must approve the additional `report:personal-data` permission to receive this major version. The development installation exercised Atlassian’s reserved active and closed test accounts.
+
+### Previous judge rehearsal
+
+Both 4.0.0 installations on the judge site were upgraded to approve the reporting scope. Before those upgrades, the pilot’s live development job passed the reserved-account probe and Atlassian acknowledged its retained-account report. Local verification passed 29 Forge tests and 12 remote HTTP and native/Wasm tests.
+
 Both production Forge apps were deployed from one build of [d954bfd](https://github.com/EVMlord/jira-review-ledger/commit/d954bfd28f41116fd26efcc5e701f5c7d06c222d1948c015088047bb24f4a311). Judges can use the [installation link and rehearsal instructions](../../README.md#rehearse-judge-access-on-a-fresh-jira-site). The publisher approved the [free listing materials](listing.md) and [privacy policy v1.1](../../PRIVACY.md). Marketplace submission is pending.
 
 | Production distribution | Forge app ID | Forge version | Passing run on KAN-1 |
