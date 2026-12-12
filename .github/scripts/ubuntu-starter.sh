@@ -21,6 +21,8 @@ sudo cp -a "$starter" "$root/starter"
 sudo cp -a "$compiler_dir" "$root/compiler"
 sudo mkdir "$root/ledger"
 sudo cp -a "$GITHUB_WORKSPACE"/{*.kelft,forge,remote,packages,related-work} "$root/ledger/"
+sudo mkdir -p "$root/ledger/examples"
+sudo cp -a "$GITHUB_WORKSPACE/examples/support-queue" "$root/ledger/examples/"
 (cd "$GITHUB_WORKSPACE" && sha256sum forge/src/{panel,rules}-image.mjs remote/wasm/*.wasm) | sudo tee "$root/ledger/baseline.sha256" >/dev/null
 sudo cp "$(command -v node)" "$root/usr/local/bin/node"
 sudo cp -L /etc/resolv.conf "$root/etc/resolv.conf"
@@ -58,6 +60,8 @@ if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups ba
   cd /ledger
   sha256sum -c baseline.sha256
   export REVIEW_PANEL_WASM=/ledger/forge/static/review.wasm
+  echo "Native CLI preflight (120-second diagnostic limit; HTTP deadline remains 18 seconds)"
+  time timeout 120 "$KELFT_BIN" run review.kelft --project-root . -- rev-1 rev-1 pass
   node --test --test-concurrency=1 forge/test/*.test.mjs examples/support-queue/queue.test.mjs remote/hosting.test.js remote/server.test.js
 '; then
   echo KELFT_GUEST_BUILD_OK
