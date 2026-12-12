@@ -11,8 +11,16 @@ permissions:
   contents: read
 jobs:
   queue:
-    name: Support queue behavior
+    name: Support queue ${{ matrix.check }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: ordering
+            pattern: escalation|equal instants
+          - check: integrity
+            pattern: closed tickets|preserves
     steps:
       - name: Fetch the exact revision
         env:
@@ -26,4 +34,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.1
-      - run: node --test examples/support-queue/queue.test.mjs
+      - name: Test the designated behavior
+        env:
+          TEST_PATTERN: ${{ matrix.pattern }}
+        run: node --test --test-name-pattern "$TEST_PATTERN" examples/support-queue/queue.test.mjs

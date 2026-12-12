@@ -12,7 +12,14 @@ The [implementation](queue.mjs) filters open tickets, sorts newest first, and us
 
 ## Use in Review Ledger
 
-Publish [support-queue.yml](../../.github/workflows/support-queue.yml) on the repository's default branch before dispatching it. For this repository, configure `support-queue.yml Support queue behavior` as the designated check, the actual trusted branch, and **All** as the policy. The workflow preserves Jira's review reference in its run name and checks out the exact run commit. Its checkout is specific to this repository's SHA-256 object format; a conventional SHA-1 repository can use `actions/checkout` instead.
+Publish [support-queue.yml](../../.github/workflows/support-queue.yml) on the repository's default branch before dispatching it. Configure these two designated checks, the actual trusted branch, and **All** as the policy:
+
+```text
+support-queue.yml Support queue ordering
+support-queue.yml Support queue integrity
+```
+
+Ordering tests the escalation order and timestamp tie-break. Integrity tests closed-ticket exclusion and preservation of the input. Both must pass; a green integrity job cannot override an ordering failure. The workflow preserves Jira's review reference in its run name and checks out the exact run commit. Its checkout is specific to this repository's SHA-256 object format; a conventional SHA-1 repository can use `actions/checkout` instead.
 
 Use the [GitHub connection guide](../../GITHUB-ACTIONS.md) to issue a reference, run the workflow, import its URL and record a human acceptance. Copy the full commit hash; do not truncate it to 40 characters.
 
