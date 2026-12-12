@@ -4,7 +4,7 @@ A Jira project can connect multiple repositories. Each issue reviews one reposit
 
 ## Repository owner setup
 
-1. Install the publisher's GitHub App on the selected repository. Grant Contents read and Actions read. Jira dispatch requires Actions write. Note the numeric installation ID.
+1. Install [Review Ledger for Jira](https://github.com/apps/review-ledger-for-jira/installations/new) on the selected repository. Grant Contents read and Actions read. Jira dispatch requires Actions write. After installation, open GitHub Settings, Applications, Installed GitHub Apps, then **Configure** beside Review Ledger for Jira. The numeric value after `/installations/` in that settings URL is the installation ID; it is not the App ID.
 2. Select a trusted branch and a workflow containing the real test job. Protect that branch and its workflow changes. Configure an exact, unique job display name. The workflow must support manual dispatch from the default branch. Add this input to its existing triggers and set its run name:
 
    ```yaml

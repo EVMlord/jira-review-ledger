@@ -7,7 +7,7 @@ import {acceptanceIdentity} from './privacy-record.mjs';
 const requireValue = (ok,message) => { if (!ok) throw new Error(message); };
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const keyOf = c => JSON.stringify([c.workflowId,c.job]);
-const shaPattern = /^[a-f0-9]{40}$/;
+const shaPattern = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 
 export async function configureChecks(cfg,p,provider) {
   requireValue(Array.isArray(p.checks) && p.checks.length <= 32,'Select at most 32 checks.');

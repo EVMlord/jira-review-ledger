@@ -58,7 +58,7 @@ if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups ba
   cd /ledger
   sha256sum -c baseline.sha256
   export REVIEW_PANEL_WASM=/ledger/forge/static/review.wasm
-  node --test --test-concurrency=1 forge/test/*.test.mjs remote/hosting.test.js remote/server.test.js
+  node --test --test-concurrency=1 forge/test/*.test.mjs examples/support-queue/queue.test.mjs remote/hosting.test.js remote/server.test.js
 '; then
   echo KELFT_GUEST_BUILD_OK
 fi

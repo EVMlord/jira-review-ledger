@@ -74,7 +74,7 @@ export async function verifyJobs(get, config, reference, id, names, metadata, al
     config:{repoId:config.repoId,workflowId:config.workflowId,workflow:config.workflow,branch:config.branch},
     run:{id:r.id, repoId:r.repository?.id, headRepoId:r.head_repository?.id, workflowId:r.workflow_id,
       event:r.event, branch:r.head_branch, path:r.path, title:r.display_title}}) &&
-    /^[a-f0-9]{40}$/.test(r.head_sha) && numberId(r.run_attempt), 'Run does not match the designated repository, workflow, ref or review reference.');
+    /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(r.head_sha) && numberId(r.run_attempt), 'Run does not match the designated repository, workflow, ref or review reference.');
   const [tags,lineage] = await Promise.all([
     get('/git/matching-refs/tags/' + config.branch.split('/').map(segment).join('/')),
     get('/compare/' + r.head_sha + '...' + segment(config.branch) + '?per_page=1')
