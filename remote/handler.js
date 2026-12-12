@@ -10,10 +10,11 @@ function command(path, input) {
   const count = Object.keys(input).length;
   const hashOrAbsent = (value,length) => typeof value === 'string' &&
     (value === '-' || (value.length === length && /^[a-f0-9]+$/.test(value)));
+  const commitOrAbsent = value => hashOrAbsent(value,40) || hashOrAbsent(value,64);
   if (path === '/policy' && count === 4 && ['All','Any'].includes(input.policy) &&
-      hashOrAbsent(input.revision,64) && hashOrAbsent(input.commit,40) &&
+      hashOrAbsent(input.revision,64) && commitOrAbsent(input.commit) &&
       Array.isArray(input.observations) && input.observations.length <= 32 &&
-      input.observations.every(o => o && hashOrAbsent(o.revision,64) && hashOrAbsent(o.sha,40) &&
+      input.observations.every(o => o && hashOrAbsent(o.revision,64) && commitOrAbsent(o.sha) &&
         ['pass','fail','missing'].includes(o.outcome))) {
     return [input.policy,input.revision,input.commit,...input.observations.flatMap(o=>[o.revision,o.sha,o.outcome])];
   }
