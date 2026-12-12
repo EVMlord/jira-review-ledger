@@ -1,6 +1,8 @@
 {
   "date": "2026-12-12",
-  "status": "Local uncommitted inputs deployed to both production identities; judge GitHub discovery, commit selection and observed jobs passed live",
+  "status": "4.8.0 deployment snapshot, initially built from local files. The deployed implementation is committed at sourceCommit; release verification is tracked in PR #10.",
+  "sourceCommit": "5471a44289ace5f44193ae061865fcb182b0888e4da019ea359de05489a5da65",
+  "releasePR": "https://github.com/EVMlord/jira-review-ledger/pull/10",
   "distributions": [
     {
       "app": "3c2506fb-cb89-47ee-8aaf-3acb1f0da9a7",
