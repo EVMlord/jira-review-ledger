@@ -25,6 +25,16 @@ const cases = [
     ['/policy',{revision,commit,policy,observations:[]},200,{eligible:false,states:[]}],
     ['/policy',{revision,commit,policy,observations:[observation('pass'),observation('fail')]},200,
       {eligible:policy==='Any',states:['current','failed']}]]),
+  ['/policy',{revision,commit:'b'.repeat(64),policy:'All',observations:
+    Array.from({length:32},(_,i)=>({revision,sha:'b'.repeat(64),outcome:i===31?'fail':'pass'}))},200,
+    {eligible:false,states:[...Array(31).fill('current'),'failed']}],
+  ['/policy',{revision,commit:'b'.repeat(64),policy:'All',observations:
+    [{revision,sha:commit,outcome:'pass'},{revision,sha:'b'.repeat(64),outcome:'pass'}]},200,
+    {eligible:false,states:['stale','current']}],
+  ...[39,41,63,65].flatMap(length => [
+    ['/policy',{revision,commit:'b'.repeat(length),policy:'All',observations:[]},400,{error:'invalid_demo_input'}],
+    ['/policy',{revision,commit,policy:'All',observations:[{revision,sha:'b'.repeat(length),outcome:'pass'}]},400,{error:'invalid_demo_input'}]]),
+  ['/policy',{revision:'a'.repeat(40),commit,policy:'All',observations:[]},400,{error:'invalid_demo_input'}],
   ['/classify',{currentRevision:'original',checkedRevision:'-',outcome:'pass'},400,{error:'invalid_demo_input'}],
   ['/review','{',400,{error:'invalid_demo_input'}],
   ['/review','x'.repeat(257),413,{error:'input_too_large'}],

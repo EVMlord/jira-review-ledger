@@ -1,7 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {decide} from '../src/rules.mjs';
-import {formRequests,updateDraft} from '../presentation.js';
+import {applyPresentation,formRequests,updateDraft} from '../presentation.js';
+
+test('compiled GitHub form submits full SHA-1 and SHA-256 identities for selection and preview', () => {
+  const previous = globalThis.document;
+  const controls = {'commit-sha':{value:''},'select-commit':{}};
+  try {
+    globalThis.document = {getElementById:id => controls[id]};
+    for (const canEdit of [true,false]) {
+      const command = decide('teamView', {canEdit,config:{checks:[]},repositories:[],rows:[]})
+        .find(op => op.id === 'select-commit' && op.property === 'action');
+      const submitted = [];
+      const rejected = [];
+      applyPresentation([command], null, (action,args) => submitted.push({action,args}), message => rejected.push(message));
+      for (const length of [40,64]) {
+        controls['commit-sha'].value = 'a'.repeat(length);
+        controls['select-commit'].onclick();
+        assert.deepEqual(submitted.at(-1), {action:canEdit?'selectCommit':'previewCommit',args:{sha:'a'.repeat(length)}});
+      }
+      for (const invalid of ['a'.repeat(39),'a'.repeat(41),'a'.repeat(63),'a'.repeat(65),'z'.repeat(64)]) {
+        controls['commit-sha'].value = invalid;
+        controls['select-commit'].onclick();
+      }
+      assert.equal(submitted.length,2);
+      assert.equal(rejected.length,5);
+    }
+  } finally {
+    if (previous) globalThis.document = previous;
+    else delete globalThis.document;
+  }
+});
 
 test('ordering edits disable run and acceptance immediately and restore the saved view', () => {
   const commands = decide('orderingView',{requirement:'original',decision:{status:'current',reason:'OK'},canEdit:true,canAccept:true});
