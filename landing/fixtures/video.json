@@ -1,0 +1,8 @@
+{
+  "stderr": "",
+  "exit": 0,
+  "args": [
+    "video-link"
+  ],
+  "stdout": "<a class=\"button button-primary\" href=\"https://youtu.be/2LxfYKuOrR8\">Watch the 3:40 demo</a>\n"
+}

@@ -1,0 +1,9 @@
+{
+  "stderr": "",
+  "exit": 0,
+  "args": [
+    "status",
+    "stale"
+  ],
+  "stdout": "<span class=\"status status-stale\">Stale</span>\n"
+}

@@ -1,0 +1,9 @@
+{
+  "stderr": "",
+  "exit": 0,
+  "args": [
+    "escape",
+    "A&B <release> \"now\" 'yes' — café"
+  ],
+  "stdout": "A&amp;B &lt;release&gt; &quot;now&quot; &#39;yes&#39; — café\n"
+}

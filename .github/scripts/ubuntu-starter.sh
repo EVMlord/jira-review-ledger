@@ -25,7 +25,7 @@ sudo cp -a "$compiler_dir" "$root/compiler"
 sudo mkdir -p "$root/tmp"
 sudo cp -a "$source_dir" "$root/tmp/source"
 sudo mkdir "$root/ledger"
-sudo cp -a "$GITHUB_WORKSPACE"/{*.kelft,forge,remote,packages,related-work,github-browser} "$root/ledger/"
+sudo cp -a "$GITHUB_WORKSPACE"/{*.kelft,forge,remote,packages,related-work,github-browser,landing} "$root/ledger/"
 sudo mkdir -p "$root/ledger/examples"
 sudo cp -a "$GITHUB_WORKSPACE/examples/support-queue" "$root/ledger/examples/"
 (cd "$GITHUB_WORKSPACE" && sha256sum forge/src/{panel,rules}-image.mjs remote/wasm/*.wasm) | sudo tee "$root/ledger/baseline.sha256" >/dev/null
@@ -53,6 +53,9 @@ if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups ba
   node build-review.mjs
   cd /ledger
   node github-browser/verify.mjs
+  node landing/replay.mjs
+  node landing/build.mjs --check
+  node landing/verify.mjs
   sha256sum -c baseline.sha256
   export REVIEW_PANEL_WASM=/ledger/forge/static/review.wasm
   echo "Native CLI cold/repeated preflight (diagnostic allowance 120s; production deadline 18s)"

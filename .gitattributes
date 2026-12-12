@@ -1,0 +1,6 @@
+# Generated website bytes must be reproducible on all supported hosts.
+/remote/public/*.html text eol=lf
+/remote/public/*.css text eol=lf
+/remote/public/*.svg text eol=lf
+/landing/*.kelft text eol=lf
+/landing/fixtures/*.json text eol=lf
