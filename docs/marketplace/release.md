@@ -1,5 +1,19 @@
 # Judge installation and Marketplace candidate
 
+## Current review target: production 4.8.0
+
+Both production distributions run the verified implementation merged on `main` at [af90106](https://github.com/EVMlord/jira-review-ledger/commit/af9010623b46ea0cce4c8980038ff872d4386787e518aff1f277dea498f5fe85). [PR #10](https://github.com/EVMlord/jira-review-ledger/pull/10) passed [Windows, macOS and Ubuntu CI](https://github.com/EVMlord/jira-review-ledger/actions/runs/48972784650). Clean public Kelft alpha.3 builds reproduced the deployed browser bundle, Wasm and resolver images in the [4.8.0 fingerprint record](github-browser-build-digests.json). Local verification passed 64 native/HTTP tests without skips, 13 accepted fixtures and 12 browser checks. Five source-file byte differences were only LF/CRLF checkout conversion; no executable redeployment was required. The current [privacy policy is v1.3](../../PRIVACY.md).
+
+On December 12, 2026 at 06:57 Pacific, a release update was saved in [ECOHELP-196451](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196451), identifying 4.8.0, the merged source, privacy policy, CI and installation instructions. The ticket was reread to confirm the comment persisted. The Marketplace dashboard still displays the original **4.0.0** version and explicitly locks editing while approval is pending. The comment requests that Atlassian update the review target or explain how to update the locked submission without withdrawing it. **That version correction is requested, not confirmed.**
+
+The live review is **Waiting for Customer**, with three outstanding requirements: partner verification, the Privacy & Security tab, and the security questionnaire. Partner verification is tracked separately in [ECOHELP-196452](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196452); the owner must complete confidential identity/business information directly in Atlassian by January 10, 2027. Evidence-backed Forge questionnaire answers were saved as an unsubmitted partial draft (15 of 29 questions after conditional follow-ups). Organizational commitments and legal privacy classifications must not be inferred from code. The listing's Privacy & Security form remains incomplete.
+
+A production dependency audit on December 12 returned no remote advisories and two high/seven moderate findings in the Forge dependency tree. The findings concern transitive ProseMirror, glob/minimatch and css-what packages; reachability and remediation remain to be assessed. These results were disclosed in the saved questionnaire draft. Passing functional tests are not a clean dependency-security audit.
+
+The listing screenshots are earlier ordering/Graph rehearsal captures, not new 4.8.0 captures. They were visually checked: the stale decision and matching agent evidence remain representative, and the linked-work image shows the earlier synthetic issue title. They contain no visible names, emails or avatars in the listing crops. The locked listing has not received replacement screenshots. The Echo video remains unpublished pending owner approval.
+
+## Original submission and release history
+
 Atlassian received the free **Review Ledger for Jira 4.0.0** listing on December 11, 2026. The Marketplace dashboard shows **pending approval**. Use [Marketplace review ticket ECOHELP-196451](https://ecosystem.atlassian.net/browse/ECOHELP-196451) as the submission evidence and the [judge installation instructions](../../README.md#rehearse-judge-access-on-a-fresh-jira-site) to test the app during review.
 
 ### Judge-readiness update
