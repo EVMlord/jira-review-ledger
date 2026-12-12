@@ -43,7 +43,7 @@
       <label>Acceptance criterion <textarea id="criterion" maxlength="2000"></textarea></label>
       <button id="save-criterion">Save criterion</button>
       <div id="commit-controls" hidden>
-        <label>Reviewed commit <input id="commit-sha" maxlength="40" placeholder="Full commit SHA"></label>
+        <label>Reviewed commit <input id="commit-sha" maxlength="64" placeholder="Full commit SHA"></label>
         <button id="select-commit">Select commit</button>
         <label>Workflow to run <select id="selected-workflow"></select></label>
       </div>
@@ -72,13 +72,14 @@
       <option value="newest">Show newest first</option>
     </select>
     <button id="save">Save requirement</button>
-    <p><label for="candidate">Task filter implementation</label>
+    <p><label for="candidate">Implementation for the next run</label>
       <select id="candidate">
         <option value="original-v1">Original-order implementation (v1)</option>
         <option value="ordered-v2">Requirement-aware implementation (v2)</option>
       </select>
       <button id="run">Run ordering check</button>
     </p>
+    <p>The selector controls the next check. Evidence below describes the implementation already tested.</p>
     <strong id="result"></strong>
     <pre id="evidence"></pre>
     <button id="refresh">Refresh evidence</button>

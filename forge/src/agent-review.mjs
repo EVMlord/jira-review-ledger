@@ -18,7 +18,7 @@ export async function readReview(input, {getIssue, store, records, native, relat
     throw new Error('Provide a Jira issue key.');
   const {workflow,commit} = input;
   if (!['ordering','github'].includes(workflow)) throw new Error('Choose the ordering or github workflow.');
-  if (commit != null && (workflow !== 'github' || typeof commit !== 'string' || !/^[a-f0-9]{40}$/.test(commit)))
+  if (commit != null && (workflow !== 'github' || typeof commit !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit)))
     throw new Error('Use a full GitHub commit SHA.');
 
   const issue = await getIssue(key);

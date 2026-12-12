@@ -1,8 +1,10 @@
 # Review Ledger for Jira
 
+[Judge quickstart](docs/judges/quickstart.md) | [Inspect a support-queue example](examples/support-queue/README.md) | [Marketplace submission and release](docs/marketplace/release.md)
+
 A check passed yesterday. Does it still cover the requirement you are reviewing today? Review Ledger compares the revision a check covered with the revision under review. Change the requirement and the same passing result becomes stale.
 
-Judges can [install the app](#rehearse-judge-access-on-a-fresh-jira-site) and [compare the tested judge build with the Marketplace candidate](docs/marketplace/release.md).
+Judges can [follow the installation quickstart](docs/judges/quickstart.md) and [compare the tested judge build with the Marketplace candidate](docs/marketplace/release.md).
 
 Teams can review one commit against designated GitHub Actions jobs within or across workflows, using an All or Any policy. See the [GitHub Actions connection and pilot guide](GITHUB-ACTIONS.md).
 
@@ -210,6 +212,10 @@ Open a fresh conversation with that agent and supply the issue key and workflow 
 ### Rehearse judge access on a fresh Jira site
 
 [Install Review Ledger Judge for Jira](https://developer.atlassian.com/console/install/f5d70f0e-ee23-4c1d-8e94-d0481053c3e0?signature=AYABeP8WMBsloV6Z52FkG4gZwWsAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBdkkhkysg39c3wdi48pFqeAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDCCNwvHlkDMI6iPGmgIBEIA7u%2BCsLcJR6MbjgA1EsbKR%2BF9SKlO3klnMfLte5KBFpzATuaShxgl3O01uL3FbScp5xso2sZ6MfWC56d0AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGSwTLnKQfsk9PP2sQ9QRgeAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM6cW9VM9%2Buma5L4cIAgEQgDsVJbbwedJlfOMGMtaWPFPICjdSEeiqqVAfUY77uE4enbEnB3p8Lo%2FgkGRDQTo75IrGX9fv3apVWb3L9gAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbpfBG%2BoK%2BWBWw6mW3XNUrMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxzjXovatl14JHynIQCARCAO%2BAlRIi4YPqO2JH7%2BdNfk8nyJWh7FXrPCOMhPxqN4OSuGKlvHvSv0n0j97dIAv0zlSKC0oupcH3eBc5EAgAAAAAMAAAQAAAAAAAAAAAAAAAAAPc8Qc6X8QN6iKvAd%2FO8dIz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJufLkO5PSaTjWamw7rxTbE6Mi3abGW1CfBKUaUQUtnMv727zcHsWCQFsSJneBTkicHJuknzMsO9i7q0jt5TA7dZ8M%3D&product=jira). A Jira site administrator can use this link to install the free judge app. [Privacy policy](PRIVACY.md).
+
+For installation and a first review, follow the [judge quickstart](docs/judges/quickstart.md).
+
+### Maintainer distribution rehearsal
 
 1. Build the judge app and Marketplace candidate from the same commit using the build instructions above. Register a separate unlicensed Forge app identity for the judge build. Set the reviewer service's optional `REVIEW_LEDGER_JUDGE_APP_ID` to that registered ARI alongside the primary `REVIEW_LEDGER_APP_ID` and redeploy the service. When deploying the judge Forge manifest, set its `REVIEW_LEDGER_APP_ID` to the judge ARI and its remote URL to that reviewer.
 2. Deploy the judge identity to its Forge production environment. Enable sharing in its developer console and give the installation link to the test site's administrator. Install on the fresh Jira site, enable Rovo for the test users, then configure the Studio agent above.

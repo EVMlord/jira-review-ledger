@@ -10,6 +10,34 @@ const config = {repo:'team/app',workflow:'ci.yml',job:'verify',branch:'main',dis
   projectPolicy:'All',override:'inherit',appId:'1',installation:'2',key};
 const sha = 'a'.repeat(40);
 const link = 'https://github.com/team/app/actions/runs/42';
+
+test('SHA-256 commits preserve identity through selection, import and acceptance', async () => {
+  const {invoke, run, job, deps} = fixture();
+  const commit = 'c'.repeat(64);
+  run.head_sha = job.head_sha = commit;
+  await invoke('configure', config);
+  await invoke('checks', {checks:[{workflow:'ci.yml',job:'verify'}],override:'inherit',projectPolicy:'All'});
+  await invoke('criterion', {text:'Open support tickets are newest first.'});
+  await invoke('selectCommit', {sha:commit});
+  await invoke('dispatch', {workflowId:4});
+  await invoke('import', {link});
+  await invoke('accept', {commit});
+  assert.equal((await invoke('view')).commit, commit);
+  const history = await invoke('history', {cursor:(await invoke('view')).history});
+  assert.equal(history.records.length, 1);
+  assert.equal(history.records[0].commit, commit);
+  assert.equal(history.records[0].rows[0].evidence.sha, commit);
+  const agent = await readReview({issueKey:'KAN-5',workflow:'github',commit}, {
+    ...deps, getIssue:async key => ({key,id:deps.issue,fields:{project:{id:deps.project}}})
+  });
+  assert.equal(agent.eligible, true);
+  assert.equal(agent.checks[0].evidence.sha, commit);
+  for (const invalid of ['c'.repeat(39), 'c'.repeat(41), 'c'.repeat(63), 'c'.repeat(65), 'z'.repeat(64)]) {
+    await assert.rejects(invoke('selectCommit', {sha:invalid}), /full commit SHA/);
+  }
+  run.head_sha = 'd'.repeat(64);
+  await assert.rejects(invoke('import', {link}));
+});
 function fixture() {
   const rows = new Map();
   const set = async (k,v) => { if (rows.has(k)) throw new Error('conflict'); rows.set(k,v); };

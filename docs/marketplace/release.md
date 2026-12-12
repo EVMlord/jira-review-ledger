@@ -2,6 +2,12 @@
 
 Atlassian received the free **Review Ledger for Jira 4.0.0** listing on December 11, 2026. The Marketplace dashboard shows **pending approval**. Use [Marketplace review ticket ECOHELP-196451](https://ecosystem.atlassian.net/browse/ECOHELP-196451) as the submission evidence and the [judge installation instructions](../../README.md#rehearse-judge-access-on-a-fresh-jira-site) to test the app during review.
 
+### Judge-readiness update
+
+On December 12, 2026, both production identities were deployed as **4.1.0** from [4877652](https://github.com/EVMlord/jira-review-ledger/commit/4877652c42cc23e20aea0c4e480f8e0d382e0731bc275e0b871b483d03169f30), using the same build. The update accepts full 40- or 64-character commit IDs and clarifies that the implementation selector controls the next execution. No new permission scopes were added. [Build fingerprints](judge-readiness-build-digests.json).
+
+The public alpha.3 build, 34 Forge/example tests and 12 native/Wasm HTTP tests passed locally. The new public support-queue workflow, installed SHA-256 acceptance rehearsal and replacement video are not yet verified end to end. Marketplace submission receipt above refers to the submitted 4.0.0 listing; deployment alone is not Marketplace approval.
+
 ### Privacy reporting release
 
 The Marketplace candidate and judge app were both deployed as **Forge production 4.0.0** from [6364d6f](https://github.com/EVMlord/jira-review-ledger/commit/6364d6f3c493326d8026d65361bf91e7dcc7128ea7bf8f28c7ef870bf64c6e00). The [release fingerprints](privacy-build-digests.json) cover the panel, resolver, reporting job, manifest and reviewer modules. Existing installations must approve the additional `report:personal-data` permission to receive this major version. The development installation exercised Atlassian’s reserved active and closed test accounts.

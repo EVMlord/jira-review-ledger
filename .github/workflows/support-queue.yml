@@ -1,0 +1,40 @@
+name: Support queue release checks
+run-name: Review Ledger ${{ inputs.review_reference }} ${{ github.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      review_reference:
+        description: Reference issued by the Jira issue panel
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  queue:
+    name: Support queue ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: ordering
+            pattern: escalation|equal instants
+          - check: integrity
+            pattern: closed tickets|preserves
+    steps:
+      - name: Fetch the exact revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git -c credential.helper='!gh auth git-credential' fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - name: Test the designated behavior
+        env:
+          TEST_PATTERN: ${{ matrix.pattern }}
+        run: node --test --test-name-pattern "$TEST_PATTERN" examples/support-queue/queue.test.mjs
