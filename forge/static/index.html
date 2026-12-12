@@ -16,6 +16,52 @@
   <fieldset id="team" disabled>
     <legend>Review a GitHub Actions check</legend>
     <p id="connection"></p>
+    <details id="github-browser">
+      <summary>Choose GitHub repositories and commits</summary>
+      <fieldset id="browser-controls">
+      <p>Connect your own GitHub account to browse repositories you can access. Project setup also requires Jira project and GitHub repository administrator permissions.</p>
+      <button id="browser-connect" type="button">Connect my GitHub</button>
+      <button id="browser-disconnect" type="button">Disconnect my browsing session</button>
+      <button id="browser-install" type="button">Install app or add repositories</button>
+      <p id="browser-code" role="status"></p>
+      <label id="browser-code-label" hidden>GitHub device code <input id="browser-device-code" readonly autocomplete="off" spellcheck="false"></label>
+      <button id="browser-copy-code" type="button" hidden>Copy code</button>
+      <p id="browser-copy-status" role="status"></p>
+      <button id="browser-signin" type="button" hidden>Open GitHub sign-in</button>
+      <button id="browser-finish" type="button" hidden>Check authorization</button>
+      <button id="browser-refresh" type="button">Refresh available accounts</button>
+      <label>GitHub account <select id="browser-installation"></select></label>
+      <button id="browser-installation-more" type="button" hidden>Load more accounts</button>
+      <label>Search loaded repositories <input id="browser-search" type="search"></label>
+      <label>Repository <select id="browser-repository"></select></label>
+      <button id="browser-repository-more" type="button" hidden>Load more repositories</button>
+      <label>Branch <select id="browser-branch"></select></label>
+      <button id="browser-branch-more" type="button" hidden>Load more branches</button>
+      <label>Commit <select id="browser-commit"></select></label>
+      <button id="browser-commit-more" type="button" hidden>Load more commits</button>
+      <label>Full selected SHA <input id="browser-sha" readonly></label>
+      <button id="browser-copy" type="button">Copy full SHA</button>
+      <button id="browser-select" type="button" disabled>Review selected commit</button>
+      <fieldset id="browser-configuration" hidden>
+        <legend>Configure project checks</legend>
+        <label>Workflow <select id="browser-workflow"></select></label>
+        <button id="browser-workflow-more" type="button" hidden>Load more workflows</button>
+        <label>Recent workflow run <select id="browser-run"></select></label>
+        <button id="browser-run-more" type="button" hidden>Load more runs</button>
+        <label>Observed job <select id="browser-job"></select></label>
+        <button id="browser-job-more" type="button" hidden>Load more jobs</button>
+        <button id="browser-add-job" type="button">Add observed job</button>
+        <label>New job without a run (exact job name) <input id="browser-new-job" maxlength="128"></label>
+        <button id="browser-add-new" type="button">Add new job</button>
+        <ul id="browser-checks"></ul>
+        <label>Project policy <select id="browser-policy"><option>All</option><option>Any</option></select></label>
+        <label>Repository override <select id="browser-override"><option value="inherit">Use project policy</option><option>All</option><option>Any</option></select></label>
+        <label><input id="browser-dispatch" type="checkbox"> Enable workflow dispatch from Jira</label>
+        <button id="browser-save" type="button" disabled>Save connection and checks</button>
+      </fieldset>
+      <p id="browser-status" role="status"></p>
+      </fieldset>
+    </details>
     <div id="repository-choice" hidden><label>Review repository <select id="repository"></select></label><button id="select-repository">Select repository</button></div>
     <details id="setup" hidden>
       <summary>Project connection settings</summary>
@@ -26,7 +72,7 @@
         <label>Repository override <select id="repo-override"><option value="inherit">Use project default</option><option>All</option><option>Any</option></select></label>
         <button>Save checks and policy</button>
       </form>
-      <form id="connection-form">
+      <form id="connection-form" hidden>
         <label>Repository (owner/name) <input name="repo" required></label>
         <label>Workflow filename <input name="workflow" required></label>
         <label>Job name <input name="job" required></label>

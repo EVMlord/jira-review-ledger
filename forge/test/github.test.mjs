@@ -86,6 +86,10 @@ function fixture() {
       if (url.endsWith('/login/device/code')) data={user_code:'TEST',device_code:'private',expires_in:900};
       else if (url.endsWith('/login/oauth/access_token')) data={access_token:'user'};
       else if (path === '/user') data={id:7};
+      else if (path === '/user/installations?per_page=100&page=1') data={installations:[{id:2,app_id:1,account:{login:'team'}}]};
+      else if (path === '/user/installations/2/repositories?per_page=100&page=1') data={repositories:[{id:3,full_name:'team/app',permissions:{admin:true},default_branch:'main'}]};
+      else if (path.startsWith('/repos/team/app/commits/')) data={sha:path.split('/').at(-1)};
+      else if (path === '/repos/team/app/branches/main') data={name:'main'};
       else if (path === '/repos/team/app' && options.headers.Authorization === 'Bearer user') data={id:3,full_name:'team/app',permissions:{admin:true}};
       else if (path === '/repos/team/app/installation') data={id:2};
       else if (path === '/app/installations/2/access_tokens') {
@@ -105,13 +109,52 @@ function fixture() {
     if (action === 'configure') {
       const result = await invoke('beginLink',data);
       advance();
-      return invoke('finishLink',{handle:result.handle});
+      const saved=await invoke('finishLink',{handle:result.handle});
+      const browsing=await invoke('beginBrowser');advance();
+      await invoke('finishBrowser',{handle:browsing.handle});
+      await invoke('browseGitHub',{kind:'installations'});
+      await invoke('browseGitHub',{kind:'repositories',installationId:2});
+      return saved;
     }
     const view=await teamReview(deps,{action:'view'});
     return teamReview(deps,{action,seq:view.seq,configId:view.config?.id??null,...data});
   };
   return {invoke,deps,run,job,jobs,secondRun,secondJob,get,grants,advance};
 }
+
+test('browser configuration discovers installation and requires both administrators',async()=>{
+  const {invoke,deps,advance}=fixture();
+  const grant=await invoke('beginBrowser');advance();await invoke('finishBrowser',{handle:grant.handle});
+  await invoke('browseGitHub',{kind:'installations'});
+  await invoke('browseGitHub',{kind:'repositories',installationId:2});
+  const input={repoId:3,branch:'main',checks:[{workflow:'ci.yml',job:'verify'}],projectPolicy:'All',override:'inherit',dispatch:false};
+  await invoke('saveBrowser',input);
+  const view=await invoke('view');
+  assert.equal(view.config.installation,'2');
+  assert.equal(view.config.checks[0].job,'verify');
+  const original=deps.fetcher;
+  deps.fetcher=async(url,options)=>url.includes('/user/installations/2/repositories')?
+    {ok:true,json:async()=>({repositories:[{id:3,full_name:'team/app',permissions:{admin:false}}]})}:original(url,options);
+  await assert.rejects(invoke('saveBrowser',input),/repository administrator/);
+  assert.equal((await invoke('view')).config.id,view.config.id);
+  deps.fetcher=original;
+  deps.authorize=async()=>{throw Error('Jira permission denied');};
+  await assert.rejects(invoke('saveBrowser',input),/Jira permission denied/);
+});
+
+test('disconnected browsing and permission loss cannot persist a commit selection',async()=>{
+  const {invoke,deps}=fixture();await invoke('configure',config);
+  await invoke('checks',{checks:[{workflow:'ci.yml',job:'verify'}],projectPolicy:'All',override:'inherit'});
+  await invoke('criterion',{text:'Trusted branch only'});
+  let calls=0;
+  deps.authorize=async()=>{if(++calls===2)throw Error('Permission lost');};
+  await assert.rejects(invoke('selectCommit',{sha}),/Permission lost/);
+  assert.equal((await invoke('view')).commit,null);
+  deps.authorize=async()=>{};
+  await invoke('disconnectBrowser');
+  await assert.rejects(invoke('selectCommit',{sha}),/Connect your own GitHub/);
+  assert.equal((await invoke('view')).commit,null);
+});
 
 test('one workflow imports mixed jobs atomically and history preserves the Any decision',async()=>{
   const {invoke,job,jobs,deps}=fixture();
@@ -171,6 +214,9 @@ test('repositories share a project default, select independently and preserve ex
   const original=deps.fetcher;
   deps.fetcher=async(url,options)=>{
     const root='https://api.github.com/repos/team/second';
+    if(url==='https://api.github.com/user/installations/2/repositories?per_page=100&page=1') return {ok:true,json:async()=>({repositories:[
+      {id:3,full_name:'team/app',permissions:{admin:true}}, {id:10,full_name:'team/second',permissions:{admin:true}}
+    ]})};
     const data=url===root ? {id:10,full_name:'team/second',permissions:{admin:true}} :
       url===root+'/installation' ? {id:2} : url===root+'/actions/workflows/ci.yml' ? {id:20,path:'.github/workflows/ci.yml'} : null;
     if (data) return {ok:true,json:async()=>data};

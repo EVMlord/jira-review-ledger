@@ -1,0 +1,16 @@
+app GitHubBrowser {
+  intent "Implement the typed browser-state gate for ReviewLedger.githubBrowser in ../ReviewLedger.kelft, integrated into the existing Kelft workflow view. This is a bounded component of Review Ledger, not another application or an authorization source. Host facts are already permission checked. Write browser-core.kelft with no imports. Export pub struct BrowserState with fields step:string, can_browse:bool, can_save:bool, can_select:bool, sha:string and pub fn browser_state(session:string, configure:bool, repository:bool, branch:bool, workflow:bool, checks:bool, sha:string)->BrowserState. Also fn main()->void takes these seven positional arguments; booleans are true or false. Print five lines in field order; booleans print true/false, SHA is always the exact input. string_len returns i32 and string_byte returns u8; use let byte:u8 or inferred type, never assign string_byte directly to i32. Use string_len/string_byte to validate lowercase hexadecimal SHA length 40 or 64. No network, filesystem, process execution or acceptance operation."
+  must signedOut: "For session signed-out, step sign-in and every capability false, even if all other facts are true."
+  must expired: "For session expired, step reconnect and every capability false."
+  must denied: "For session denied, step denied and every capability false."
+  must unavailable: "Any session other than ready, signed-out, expired or denied yields step unavailable and every capability false."
+  must repository: "For ready without repository, step repository, can_browse true, can_save false, can_select false."
+  must branch: "For ready with repository but without branch, step branch; browse true, save false, select false."
+  must workflow: "For ready with repository and branch but without workflow, step workflow; browse true and save false. Select is true exactly when the full SHA is valid."
+  must checks: "For ready with repository, branch and workflow but without designated checks, step checks; browse true, save false. Select is true exactly when the full SHA is valid."
+  must ready: "For ready with repository, branch, workflow and checks, step commit; browse true, save equals configure, select equals valid full SHA."
+  must sha1: "A lowercase hexadecimal SHA of exactly 40 characters is valid and preserved exactly."
+  must sha256: "A lowercase hexadecimal SHA of exactly 64 characters is valid and preserved exactly."
+  must invalidSha: "Empty, abbreviated, non-hexadecimal, uppercase or other-length SHA is not selectable. Never truncate or silently normalize the supplied SHA."
+  must reviewer: "A ready reviewer with configure false may browse and select a valid commit when repository and branch are set, but cannot save project configuration."
+}

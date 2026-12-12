@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "0.2",
+  "implementationEntry": "browser-core.kelft",
+  "allowFiles": [
+    "browser-core.kelft"
+  ],
+  "contextFiles": [],
+  "policyFile": "policy.json",
+  "fixtureRoot": "fixtures",
+  "adapter": {
+    "id": "codex",
+    "model": null,
+    "billing": "subscription-only",
+    "subscriptionConfirmed": false
+  },
+  "maxRepairs": 1,
+  "verifiers": {
+    "GitHubBrowser.signedOut": {
+      "kind": "fixture",
+      "fixture": "signedOut.json"
+    },
+    "GitHubBrowser.expired": {
+      "kind": "fixture",
+      "fixture": "expired.json"
+    },
+    "GitHubBrowser.denied": {
+      "kind": "fixture",
+      "fixture": "denied.json"
+    },
+    "GitHubBrowser.unavailable": {
+      "kind": "fixture",
+      "fixture": "unavailable.json"
+    },
+    "GitHubBrowser.repository": {
+      "kind": "fixture",
+      "fixture": "repository.json"
+    },
+    "GitHubBrowser.branch": {
+      "kind": "fixture",
+      "fixture": "branch.json"
+    },
+    "GitHubBrowser.workflow": {
+      "kind": "fixture",
+      "fixture": "workflow.json"
+    },
+    "GitHubBrowser.checks": {
+      "kind": "fixture",
+      "fixture": "checks.json"
+    },
+    "GitHubBrowser.ready": {
+      "kind": "fixture",
+      "fixture": "ready.json"
+    },
+    "GitHubBrowser.sha1": {
+      "kind": "fixture",
+      "fixture": "sha1.json"
+    },
+    "GitHubBrowser.sha256": {
+      "kind": "fixture",
+      "fixture": "sha256.json"
+    },
+    "GitHubBrowser.invalidSha": {
+      "kind": "fixture",
+      "fixture": "invalidSha.json"
+    },
+    "GitHubBrowser.reviewer": {
+      "kind": "fixture",
+      "fixture": "reviewer.json"
+    }
+  }
+}

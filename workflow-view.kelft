@@ -1,4 +1,14 @@
 import "./selfhost/json.kelft" as j;
+import "./github-browser-core.kelft" as gh;
+
+pub fn browser(view:j::Value) -> j::Value {
+    let gate:gh::BrowserState=gh::browser_state(str(view,"session"),j::boolean(f(view,"configure")),j::boolean(f(view,"repository")),j::boolean(f(view,"branch")),j::boolean(f(view,"workflow")),j::boolean(f(view,"checks")),str(view,"sha"));
+    let mut result:j::Value=j::set(j::parse("{}"),"step",t(gate.step));
+    result=j::set(result,"canBrowse",b(gate.can_browse));
+    result=j::set(result,"canSave",b(gate.can_save));
+    result=j::set(result,"canSelect",b(gate.can_select));
+    return j::set(result,"sha",t(gate.sha));
+}
 
 fn t(value:string) -> j::Value { return j::Value::Text(value); }
 fn b(value:bool) -> j::Value { return j::Value::Bool(value); }

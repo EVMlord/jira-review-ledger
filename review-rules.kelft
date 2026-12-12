@@ -132,6 +132,7 @@ fn decide(kind: string, facts: j::Value) -> j::Value {
     }
     if kind == "orderingView" { return ui::ordering(facts); }
     if kind == "teamView" { return ui::team(facts); }
+    if kind == "browserState" { return ui::browser(facts); }
     if kind == "deviceView" { return ui::device(facts); }
     if kind == "formFeedback" { return ui::feedback(text(facts,"workflow")); }
     if kind == "historyLine" { return result(ui::history(text(facts,"workflow"),field(facts,"record"))); }

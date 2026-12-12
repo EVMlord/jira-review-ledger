@@ -27,12 +27,13 @@ and run `48957662072`, attempt 1. Reviewer account identifiers are omitted here.
 
 ## Limits of this evidence
 
-The new KAN-5 relationship to LRQ-1 is visible in Jira's native linked-work
-section but currently returns an empty result in the app's Teamwork Graph
-query, including for the authorized reviewer. The earlier KAN-1 Graph fixture
-still returns LRQ-1. The cause of the new-relationship omission is not yet
-confirmed. Native Jira link footage is not evidence that the app's Graph query
-returned that link.
+The KAN-5 Graph omission was resolved on December 12 in production 4.5.0.
+Graph stores the new edge as `LRQ-1 -> KAN-5`, whereas the original traversal
+followed outgoing links only. The combined query includes both directions.
+The authorized reviewer now sees and opens LRQ-1 from Review Ledger's own
+Related work section. The restricted tester sees no private link and retains
+the core GitHub review. The linked finding describes synthetic support-queue
+data and the expected order; it is context, not an automatic acceptance veto.
 
 These are maintainer-run checks. They do not establish independent customer
 adoption, time saved, or unaided installation by a new administrator. Start with

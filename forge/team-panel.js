@@ -1,12 +1,14 @@
 import {applyPresentation,formRequests,updateDraft} from './presentation.js';
 import { invoke, router } from '@forge/bridge';
 import {explainReview} from './open-review.js';
+import {githubPicker} from './github-picker.js';
+import {githubRequest} from './github-request.mjs';
 
 const el = id => document.getElementById(id);
 let state;
 let cursor;
 let viewCommit;
-const call = (action, data = {}) => invoke('review', {workflow:'github', action, ...data});
+const call = (action, data = {}) => invoke('review', githubRequest(action,data));
 
 async function history() {
   const page = await call('history',{cursor});
@@ -32,6 +34,7 @@ async function view() {
     if (action === 'selectCommit') viewCommit = undefined;
     return mutate(action,action === 'accept' && viewCommit ? {...args,viewCommit} : args);
   }, message => { el('team-message').textContent = message; });
+  picker.refreshGate();
   if (!state.config) return;
   el('team-history').replaceChildren();
   cursor = state.history;
@@ -64,4 +67,5 @@ el('commit-sha').oninput=controls;
 el('team-refresh').onclick = () => perform(view);
 el('explain-github').onclick = () => perform(() => explainReview('github',state?.commit));
 
+const picker=githubPicker({call,mutate,getState:()=>state});
 perform(view);

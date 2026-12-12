@@ -4,7 +4,7 @@ A Jira project can connect multiple repositories. Each issue reviews one reposit
 
 ## Repository owner setup
 
-1. Install [Review Ledger for Jira](https://github.com/apps/review-ledger-for-jira/installations/new) on the selected repository. Grant Contents read and Actions read. Jira dispatch requires Actions write. After installation, open GitHub Settings, Applications, Installed GitHub Apps, then **Configure** beside Review Ledger for Jira. The numeric value after `/installations/` in that settings URL is the installation ID; it is not the App ID.
+1. Install [Review Ledger for Jira](https://github.com/apps/review-ledger-for-jira/installations/new) on the selected repository. Grant Contents read and Actions read. Jira dispatch requires Actions write. The repository picker discovers the installation ID; users do not copy it.
 2. Select a trusted branch and a workflow containing the real test job. Protect that branch and its workflow changes. Configure an exact, unique job display name. The workflow must support manual dispatch from the default branch. Add this input to its existing triggers and set its run name:
 
    ```yaml
@@ -19,15 +19,20 @@ A Jira project can connect multiple repositories. Each issue reviews one reposit
    ```
 
    Keep existing push and pull-request triggers alongside dispatch. If the workflow also handles those events, a conditional run name can preserve their usual names. A dispatch must produce exactly `Review Ledger <reference> refs/heads/<trusted-branch>`. Keep the reference out of shell commands. This checkout includes a [working workflow definition](.github/workflows/review-ledger.yml) for its own ledger tests. An owner must publish the workflow before GitHub can dispatch it. [GitHub workflow dispatch](https://docs.github.com/en/rest/actions/workflows)
-3. Open **Project connection settings** as a Jira project administrator. Enter the installation ID, repository, workflow filename, exact job name and trusted branch. Select the policy and enable dispatch if approved. Click **Verify GitHub connection**, open GitHub sign-in, and approve the displayed code as an administrator of that repository. Return to Jira and click **Check sign-in**.
+3. Open **Choose GitHub repositories and commits**, click **Connect my GitHub**, use **Copy code**, then **Open GitHub sign-in** and approve the code. If browser clipboard access is blocked, the code is selected for Ctrl+C (Command+C on Mac). Return and click **Check authorization**. Select the GitHub account, repository and trusted branch. Repository search filters loaded results; use **Load more repositories** to include additional pages. **Install app or add repositories** opens the GitHub App access settings. Refresh available accounts afterward.
+4. As both a Jira project administrator and a GitHub repository administrator, choose a workflow and a recent run, then add its observed job names. Matrix job names remain exact. For a job without a run, enter its exact name using **Add new job**. Repeat across workflows, choose All/Any and optional dispatch, then **Save connection and checks**. The server independently rechecks both administrator permissions.
+
+Each reviewer connects their own GitHub account before browsing private metadata or selecting a new commit. Choose the configured repository and trusted branch, select a commit, then **Review selected commit**. **Copy full SHA** copies the entire identifier; a browser that blocks clipboard access selects the text for Ctrl+C. The app preserves full 40- and 64-character lowercase hexadecimal identities. This does not claim that GitHub accepts every Git object format; the provider must return and verify the actual commit and branch ancestry.
+
+Browsing uses a per-installation, per-project, per-reviewer encrypted session capped at eight hours, or the provider's earlier expiry. No refresh token or GitHub profile is retained. Disconnect clears that session and cached repository choices. Expired/revoked access requires reconnection. Viewing previously imported Jira evidence does not require a GitHub browsing session.
 
 The publisher enables Device Flow on the GitHub App and sets GITHUB_APP_ID, GITHUB_APP_CLIENT_ID, and the encrypted GITHUB_APP_PRIVATE_KEY_B64 in each Forge environment before deployment. The backend signs installation assertions. GitHub sign-in verifies administrative access to the selected repository and binds it to the Jira project. Device codes expire within 15 minutes. Reconnecting invalidates open views and outstanding references from the previous configuration. Uninstall the app or remove the repository from the installation to revoke access.
 
 ## Designate and review multiple checks
 
-1. Link each repository using its own GitHub verification. On a fresh issue with multiple connections, select the repository before saving a criterion. Existing issues retain their repository and recorded decisions.
+1. Connect your own GitHub session and save each repository connection through the picker. On a fresh issue with multiple project connections, select the review repository before saving a criterion. Existing issues retain their repository and recorded decisions.
 2. In **Project connection settings**, enter one workflow filename and exact job display name per line, separated by a space. For example, enter `build.yml unit tests`, `build.yml lint` and `audit.yml audit` on separate lines. Choose the project default and repository override, then **Save checks and policy**. Each workflow needs the dispatch input and run name shown above. The configuration supports up to 32 designated jobs.
-3. Save the criterion and select the full commit SHA. Choose a workflow and either issue a reference for a manual GitHub dispatch or start it from Jira. Verify each workflow's run URL. One import records the designated jobs for that workflow attempt together. Rows display the checked criterion, checked revision, SHA, job, run, attempt and state. Runs on another commit can be inspected as historical evidence.
+3. Save the criterion and select a commit from the picker for the configured repository and trusted branch. Choose a workflow and either issue a reference for a manual GitHub dispatch or start it from Jira. Verify each workflow's run URL. One import records the designated jobs for that workflow attempt together. Rows display the checked criterion, checked revision, SHA, job, run, attempt and state. Runs on another commit can be inspected as historical evidence.
 4. **All** requires every designated check to have a current pass. **Any** requires one current pass. Neither permits acceptance with zero checks. The panel retains the other checks in the review, including failures and missing evidence. The native policy evaluator compares both the criterion revision and the full SHA.
 5. Record an authorized acceptance and reopen the issue. The history contains the selected commit, effective policy and source, reviewer, and the complete set of check observations used in the decision.
 
@@ -50,6 +55,8 @@ The Windows verification ran 18 domain and resolver tests and eight HTTP and nat
 4. An authorized reviewer records acceptance. The resolver rechecks the latest provider attempt, native classification, project configuration, issue version and Jira permissions. Reopen the issue to inspect the actor, criterion, policy and run attempt. With one designated check, All and Any both require its current pass.
 
 ## Development verification
+
+The standalone workflow verifies `dev` and `main` pushes and pull requests using public alpha.3 on Windows, macOS and Ubuntu. It replays the accepted GitHub-browser fixtures without Codex; Ubuntu runs those checks inside its offline guest. The Windows job also runs the synthetic picker browser test. Locally, run `node forge/test-support/picker-smoke.mjs` after installing Forge dependencies. It defaults to Edge on Windows or Chrome elsewhere; `BROWSER_BIN` selects another Chromium executable. It uses synthetic GitHub responses and the compiled Kelft gate, with no account access.
 
 Using Node 24.22.1, pnpm 9.15.9 and the verified Kelft release:
 

@@ -5,6 +5,7 @@ import { ledger } from './ledger.mjs';
 import { connect, runNumber, settings, verifyRun } from './github.mjs';
 import { configureChecks, policyReview } from './policy.mjs';
 import { verifiedConfig } from './privacy-record.mjs';
+import {beginBrowser,finishBrowser,disconnectBrowser,browseGitHub,observedJobs,browserConfiguration,verifyBrowserCommit} from './github-browser.mjs';
 
 const changed = 'Review changed. Refresh and review the current evidence.';
 const ensure = (condition, message) => { if (!condition) throw new Error(message); };
@@ -32,6 +33,18 @@ export async function teamReview({ store, records, project, issue, actor, author
   const classify = () => native('/classify', decide('classificationInput', {revision,
     referenceRevision:state.referenceRevision, reference:state.reference, evidence}));
   const append = (updates, operation) => log.append(state, {...state,acceptance:null,repoId, ...updates, actor, request:randomUUID(), operation});
+  const browserDeps = {store,fetcher,publisher,now,scope:{actor,project}};
+  // The resolver has already checked issue access. Browsing uses this human's
+  // own GitHub token; it never uses the publisher's installation-wide catalog.
+  if (p.action === 'beginBrowser') return beginBrowser(browserDeps);
+  if (p.action === 'finishBrowser') return finishBrowser(browserDeps,p.handle);
+  if (p.action === 'disconnectBrowser') { await disconnectBrowser(browserDeps); return {disconnected:true}; }
+  if (p.action === 'browseGitHub') return browseGitHub(browserDeps,p);
+  if (p.action === 'observedJobs') return observedJobs(browserDeps,p);
+  if (p.action === 'browserState') {
+    const access = await capabilities();
+    return decide('browserState',{...p,workflow:p.workflowSelected===true,configure:access.canConfigure});
+  }
 
   if (p.action === 'history') {
     let cursor = p.cursor;
@@ -53,7 +66,7 @@ export async function teamReview({ store, records, project, issue, actor, author
       decision};
   }
   if (p.action !== 'view') {
-    await authorize(['beginLink','finishLink','checks'].includes(p.action) ? 'configure' : p.action === 'accept' ? 'accept' : 'edit');
+    await authorize(['beginLink','finishLink','checks','saveBrowser'].includes(p.action) ? 'configure' : p.action === 'accept' ? 'accept' : 'edit');
     ensure(p.seq === state.seq && (p.configId ?? null) === (cfg?.id ?? null), changed);
   }
   if (p.action === 'selectRepository') {
@@ -66,6 +79,11 @@ export async function teamReview({ store, records, project, issue, actor, author
     updated.push(config);
     await authorize('configure');
     await projectLog.append(projectState,{repositories:updated,legacyRepoId:legacyRepoId ?? config.repoId,actor,operation:'configure',request:config.id});
+  }
+  if (p.action === 'saveBrowser') {
+    const config = await browserConfiguration(browserDeps,p);
+    await saveConfig({...config,id:randomUUID()});
+    return {saved:true};
   }
   if (p.action === 'beginLink' || p.action === 'finishLink') {
     const scope = {actor, project, configId:projectState.seq};
@@ -82,6 +100,10 @@ export async function teamReview({ store, records, project, issue, actor, author
     return {saved:true};
   }
   ensure(cfg, 'Connect a repository first.');
+  if (p.action === 'selectCommit') {
+    await verifyBrowserCommit(browserDeps,cfg,p.sha);
+    await authorize('edit');
+  }
   if (p.action === 'checks') {
     const config = await configureChecks(cfg,p,provider);
     return saveConfig({...config,id:randomUUID()});

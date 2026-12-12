@@ -1,0 +1,76 @@
+pub struct BrowserState {
+    step:string,
+    can_browse:bool,
+    can_save:bool,
+    can_select:bool,
+    sha:string
+}
+
+fn valid_full_sha(sha:string)->bool {
+    let length:i32 = string_len(sha);
+    if length != 40 && length != 64 {
+        return false;
+    }
+    let mut index:i32 = 0;
+    while index < length {
+        let byte:u8 = string_byte(sha, index);
+        let digit:bool = byte >= 48 && byte <= 57;
+        let lower_hex:bool = byte >= 97 && byte <= 102;
+        if !digit && !lower_hex {
+            return false;
+        }
+        index = index + 1;
+    }
+    return true;
+}
+
+pub fn browser_state(session:string, configure:bool, repository:bool, branch:bool, workflow:bool, checks:bool, sha:string)->BrowserState {
+    let mut step:string = "unavailable";
+    let browse:bool = session == "ready";
+    let mut save:bool = false;
+    let mut select:bool = false;
+    if browse {
+        if !repository {
+            step = "repository";
+        } else if !branch {
+            step = "branch";
+        } else {
+            select = valid_full_sha(sha);
+            if !workflow {
+                step = "workflow";
+            } else if !checks {
+                step = "checks";
+            } else {
+                step = "commit";
+                save = configure;
+            }
+        }
+    } else if session == "signed-out" {
+        step = "sign-in";
+    } else if session == "expired" {
+        step = "reconnect";
+    } else if session == "denied" {
+        step = "denied";
+    }
+    return BrowserState { step:step, can_browse:browse, can_save:save, can_select:select, sha:sha };
+}
+
+fn print_bool(value:bool)->void {
+    if value {
+        println("true");
+    } else {
+        println("false");
+    }
+}
+
+fn main()->void {
+    let words:Array<string> = args();
+    if array_len::<string>(words) == 7 {
+        let state:BrowserState = browser_state(words[0], words[1] == "true", words[2] == "true", words[3] == "true", words[4] == "true", words[5] == "true", words[6]);
+        println(state.step);
+        print_bool(state.can_browse);
+        print_bool(state.can_save);
+        print_bool(state.can_select);
+        println(state.sha);
+    }
+}

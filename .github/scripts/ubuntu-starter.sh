@@ -20,7 +20,7 @@ docker rm "$container"
 sudo cp -a "$starter" "$root/starter"
 sudo cp -a "$compiler_dir" "$root/compiler"
 sudo mkdir "$root/ledger"
-sudo cp -a "$GITHUB_WORKSPACE"/{*.kelft,forge,remote,packages,related-work} "$root/ledger/"
+sudo cp -a "$GITHUB_WORKSPACE"/{*.kelft,forge,remote,packages,related-work,github-browser} "$root/ledger/"
 sudo mkdir -p "$root/ledger/examples"
 sudo cp -a "$GITHUB_WORKSPACE/examples/support-queue" "$root/ledger/examples/"
 (cd "$GITHUB_WORKSPACE" && sha256sum forge/src/{panel,rules}-image.mjs remote/wasm/*.wasm) | sudo tee "$root/ledger/baseline.sha256" >/dev/null
@@ -58,6 +58,7 @@ if setpriv --reuid="$(stat -c %u .)" --regid="$(stat -c %g .)" --clear-groups ba
   cd /ledger/forge
   node build-review.mjs
   cd /ledger
+  node github-browser/verify.mjs
   sha256sum -c baseline.sha256
   export REVIEW_PANEL_WASM=/ledger/forge/static/review.wasm
   echo "Native CLI preflight (120-second diagnostic limit; HTTP deadline remains 18 seconds)"

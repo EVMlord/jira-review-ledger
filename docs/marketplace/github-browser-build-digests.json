@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-12",
+  "status": "Local uncommitted inputs deployed to both production identities; judge GitHub discovery, commit selection and observed jobs passed live",
+  "distributions": [
+    {
+      "app": "3c2506fb-cb89-47ee-8aaf-3acb1f0da9a7",
+      "version": "4.8.0"
+    },
+    {
+      "app": "f5d70f0e-ee23-4c1d-8e94-d0481053c3e0",
+      "version": "4.8.0"
+    }
+  ],
+  "proposal": "sha256:85fa1d4dafaca717fe8147ee5ec9f984a42d396df7f0f0c2bf033de04a03c0d4",
+  "files": [
+    {
+      "path": "forge/manifest.yml",
+      "sha256": "d03bafedbd8f29bf6041b8ed69b9faba772b1c9bd8a6028009c3675dec5129d1"
+    },
+    {
+      "path": "forge/src/index.js",
+      "sha256": "9c625e491e1dc26c0f608cb93ee84f5090d2da7b06f024ad40736ea5aed88c44"
+    },
+    {
+      "path": "forge/src/team.mjs",
+      "sha256": "7729732bb4de35b92f4c6206192f18976c478acd39fb718b83639a6106982648"
+    },
+    {
+      "path": "forge/src/github-browser.mjs",
+      "sha256": "0de86b1d4901dc721ec32d93d52ae7bf42827f2e6f468709e4f94b3fff816c5a"
+    },
+    {
+      "path": "forge/src/related-work.mjs",
+      "sha256": "b3f51f5c310c1630e75a22c8dd4e3370bbdcf397f2e630716f1e02333bd98a35"
+    },
+    {
+      "path": "forge/src/rules-image.mjs",
+      "sha256": "2c26d65c36dce5f374125d8bab0720811e0ee4229012aed18d737b9a9f62cd55"
+    },
+    {
+      "path": "forge/src/panel-image.mjs",
+      "sha256": "6d4541f0e97925b8776d5f419f10961cb6037dbc09f58b9a374fa245e4844bfb"
+    },
+    {
+      "path": "forge/src/related-work-labels.mjs",
+      "sha256": "17658e7bc30483ff031f99fd427738ad505d87978b8d8d5a91e20f7b0ce1848e"
+    },
+    {
+      "path": "forge/static/index.html",
+      "sha256": "ab8aac690defaced76e859b3f30865cef22291123ce139616ddd68220dd2b164"
+    },
+    {
+      "path": "forge/static/panel.js",
+      "sha256": "ee10d0c20679d6469a67ac309489d425d9dcf379dce7036befa805e6b4bf0f1b"
+    },
+    {
+      "path": "forge/static/review-worker.js",
+      "sha256": "4f8b5cecf20aa02cd4666aa9abe8467101cf3a9c6a20927012ab678f3b56f3f7"
+    },
+    {
+      "path": "forge/static/review.wasm",
+      "sha256": "932b89180bc45d030144202c5b83d1ae4355107f8b06e11efd2480d4bb5ce671"
+    },
+    {
+      "path": "forge/github-picker.js",
+      "sha256": "4da1efa0368632de0b181aaad4c03030d1c84d225ecbf851cfe42d82c9e8fbad"
+    },
+    {
+      "path": "forge/github-request.mjs",
+      "sha256": "c0149d40223b88bf0a2e897a0d94c97099e1983ca13da12a9c84d2fdf02ee6ea"
+    },
+    {
+      "path": "forge/team-panel.js",
+      "sha256": "f3d599e4410f690cf62b4d5310a9beaa8a5be64bbca121d79cb6ad1e689fd8ea"
+    },
+    {
+      "path": "forge/build-review.mjs",
+      "sha256": "f23370fd5e592c9b56ad08764930dac2bc2860851ed17ced6dc13147689c82ce"
+    },
+    {
+      "path": "workflow-view.kelft",
+      "sha256": "efb9ba2ef5ceafdc65a4a2b65c42c97bea70dca443a458fa08d535826107bc34"
+    },
+    {
+      "path": "review-rules.kelft",
+      "sha256": "7167cf0067ee52990482b05e8974f9b7f3db1aef6cd6bf5aa9b1d6672fe73708"
+    },
+    {
+      "path": "github-browser/browser-core.kelft",
+      "sha256": "786026a58cf7e303c552bc66e5d96519cdf1252bc2dd6e23bdee4102112eef28"
+    },
+    {
+      "path": "github-browser/browser.kelft",
+      "sha256": "eaf57dcdb7b603e2b50c734f3b2846789a891cbc8ff17436200914920e5ebb11"
+    },
+    {
+      "path": "related-work/linked-issues.cypher",
+      "sha256": "4899c9fb31e6dc71261b704e1efa5dc64658d1545216cace65768b663855ce66"
+    }
+  ]
+}

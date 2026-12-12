@@ -2,11 +2,11 @@ name: Standalone Forge binding
 on:
   workflow_dispatch:
   pull_request:
-    branches: [dev]
-    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', 'examples/support-queue/**', 'forge/**', 'remote/**', '*.kelft', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
+    branches: [dev, main]
+    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', 'examples/support-queue/**', 'forge/**', 'remote/**', 'github-browser/**', 'related-work/**', '*.kelft', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
   push:
-    branches: [dev]
-    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', 'examples/support-queue/**', 'forge/**', 'remote/**', '*.kelft', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
+    branches: [dev, main]
+    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', 'examples/support-queue/**', 'forge/**', 'remote/**', 'github-browser/**', 'related-work/**', '*.kelft', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
     tags: ['forge-binding-v*']
 permissions:
   contents: read
@@ -71,10 +71,12 @@ jobs:
             $env:KELFT_SOURCE = Join-Path $env:RUNNER_TEMP 'kelft-source'
             git clone --depth=1 --branch v0.1.0-alpha.3 --no-checkout https://github.com/kelftlang/kelft.git $env:KELFT_SOURCE
             Push-Location $env:GITHUB_WORKSPACE
+            node github-browser/verify.mjs
             pnpm --dir forge build
             git diff --exit-code -- forge/src/panel-image.mjs forge/src/rules-image.mjs remote/wasm
             $env:REVIEW_PANEL_WASM = (Resolve-Path forge/static/review.wasm).Path
             node --test --test-concurrency=1 forge/test/*.test.mjs examples/support-queue/queue.test.mjs remote/hosting.test.js remote/server.test.js
+            if ($IsWindows) { node forge/test-support/picker-smoke.mjs }
             Pop-Location
           }
           pnpm test
