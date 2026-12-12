@@ -1,6 +1,6 @@
 # Review Ledger for Jira
 
-Submission draft. The owner approved and uploaded the 3:40 Echo review cut on December 12, 2026. [Watch the demonstration](https://youtu.be/2LxfYKuOrR8). Final Devpost submission remains pending.
+Submission draft. The owner approved and uploaded the 3:40 Echo review cut on December 12, 2026. [Watch the demonstration](https://youtu.be/2LxfYKuOrR8). The live Devpost draft now contains the saved pitch, story, technology tags, repository link and video URL. Additional-info fields and final submission remain pending.
 
 **Category** · Apps for Software Teams
 
@@ -20,7 +20,7 @@ A CI link identifies a run. Review Ledger also records which requirement revisio
 
 The current rehearsal follows KAN-5 using three inspectable public GitHub runs: baseline 48953891049, ordering failure 48957474415, and corrected run 48957662072. The panel and both agents identify the baseline's revision mismatch. Reloading Jira preserves the corrected run and commit in human acceptance history. [Public workflow evidence](https://github.com/EVMlord/jira-review-ledger/blob/main/docs/judges/public-workflow.md).
 
-**Recording verification:** the owner approved the replacement Echo recording on December 12, 2026. The KAN-5 Graph discrepancy is resolved: the combined traversal includes incoming and outgoing links. The authorized reviewer opens the private synthetic finding from Review Ledger; the restricted tester sees no private link and retains core evidence access. This is a maintainer-run synthetic example, not independent customer validation. The recording uses OpenAI Echo narration and privacy masks. The approved export is identified in the release record; The [YouTube video](https://youtu.be/2LxfYKuOrR8) is uploaded; signed-out playback and the 3:40 duration are verified; the separate subtitle track remains to be confirmed.
+**Recording verification:** the owner approved the replacement Echo recording on December 12, 2026. The KAN-5 Graph discrepancy is resolved: the combined traversal includes incoming and outgoing links. The authorized reviewer opens the private synthetic finding from Review Ledger; the restricted tester sees no private link and retains core evidence access. This is a maintainer-run synthetic example, not independent customer validation. The recording uses OpenAI Echo narration and privacy masks. The approved export is identified in the release record. The [YouTube video](https://youtu.be/2LxfYKuOrR8) plays while signed out, runs 3:40 and offers 1080p HD and an English (United States) subtitle track. A full synchronization check of the uploaded subtitle track remains pending.
 
 Atlassian Forge hosts the Jira issue panel, checks the invoking user's access, invokes the signed reviewer and stores each installation's review history. Kelft evaluates the evidence and policy. The hosted reviewer runs Kelft-generated WebAssembly on Vercel. Developers can replay the decisions using the public Kelft compiler. A conditional storage write prevents a concurrent criterion edit or newer run from silently turning an outdated review into a recorded acceptance.
 
