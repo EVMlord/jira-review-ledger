@@ -115,7 +115,7 @@ pub fn team(view:j::Value) -> j::Value {
         accept_args=j::set(accept_args,"attempt",f(f(view,"evidence"),"attempt"));
     }
     put(inout ops,"team-accept","action",j::set(j::parse("{\"name\":\"accept\"}"),"args",accept_args));
-    let mut select_commit:j::Value=j::parse("{\"name\":\"selectCommit\",\"trimmed\":{\"sha\":\"commit-sha\"},\"validate\":{\"field\":\"sha\",\"pattern\":\"^[a-f0-9]{40}$\",\"message\":\"Enter a full commit SHA.\"}}");
+    let mut select_commit:j::Value=j::parse("{\"name\":\"selectCommit\",\"trimmed\":{\"sha\":\"commit-sha\"},\"validate\":{\"field\":\"sha\",\"pattern\":\"^(?:[a-f0-9]{40}|[a-f0-9]{64})$\",\"message\":\"Enter a full commit SHA.\"}}");
     if !can_edit { select_commit=j::set(select_commit,"name",t("previewCommit")); }
     put(inout ops,"select-commit","action",select_commit);
     let mut checks:Array<j::Value> =[cfg];
