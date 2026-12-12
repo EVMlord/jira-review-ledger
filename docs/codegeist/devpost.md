@@ -1,6 +1,6 @@
 # Review Ledger for Jira
 
-Submission draft. Public video upload and final Devpost submission await owner review.
+Submission draft. The owner approved the 3:40 Echo review cut on December 12, 2026 and will upload it to YouTube personally. The public video URL and final Devpost submission remain pending.
 
 **Category** · Apps for Software Teams
 
@@ -18,7 +18,7 @@ For GitHub Actions, a team designates jobs across workflows and selects a policy
 
 The current rehearsal follows KAN-5 using three inspectable public GitHub runs: baseline 48953891049, ordering failure 48957474415, and corrected run 48957662072. The panel and both agents identify the baseline's revision mismatch. Reloading Jira preserves the corrected run and commit in human acceptance history. [Public workflow evidence](https://github.com/EVMlord/jira-review-ledger/blob/main/docs/judges/public-workflow.md).
 
-**Draft verification note:** the replacement recording is not approved for publication. The KAN-5 Graph discrepancy is resolved: the combined traversal includes incoming and outgoing links. The authorized reviewer opens the private synthetic finding from Review Ledger; the restricted tester sees no private link and retains core evidence access. This is a maintainer-run synthetic example, not independent customer validation. The recording uses OpenAI Echo narration; privacy masking must pass the final export review.
+**Recording verification:** the owner approved the replacement Echo recording on December 12, 2026. The KAN-5 Graph discrepancy is resolved: the combined traversal includes incoming and outgoing links. The authorized reviewer opens the private synthetic finding from Review Ledger; the restricted tester sees no private link and retains core evidence access. This is a maintainer-run synthetic example, not independent customer validation. The recording uses OpenAI Echo narration and privacy masks. The approved export is identified in the release record; YouTube upload remains pending.
 
 Atlassian Forge hosts the Jira issue panel, checks the invoking user's access, invokes the signed reviewer and stores each installation's review history. Kelft evaluates the evidence and policy. The hosted reviewer runs Kelft-generated WebAssembly on Vercel. Developers can replay the decisions using the public Kelft compiler. A conditional storage write prevents a concurrent criterion edit or newer run from silently turning an outdated review into a recorded acceptance.
 
