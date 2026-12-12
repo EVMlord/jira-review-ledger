@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
-import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateKeyPair, SignJWT } from 'jose';
 import { buildServer } from './server.js';
-import { collect, runReviewer, runOrdering, runPolicy, runClassifyHttp } from './reviewer.js';
+import { collect, runReviewer as productionReviewer } from './reviewer.js';
+import { runReviewer, runOrdering, runPolicy, runClassifyHttp } from './test-support/native.js';
 import { execute } from '../packages/kelft-forge/worker.mjs';
 
 const app = 'ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000001';
@@ -22,6 +23,21 @@ function token(claims = {}, key = keys.privateKey) {
   return new SignJWT({ app: {id: app}, iss: issuer, aud: app, iat: now, exp: now + 300, ...claims })
     .setProtectedHeader({ alg: 'RS256' }).sign(key);
 }
+
+test('production HTTP rejects a stalled native child at its 18-second deadline', async t => {
+  const project = await mkdtemp(join(tmpdir(), 'ledger-deadline-'));
+  t.after(() => rm(project, {recursive:true, force:true}));
+  // Node consumes this extensionless script as "node run ...", simulating a stuck compiler.
+  await writeFile(join(project, 'run'), 'setTimeout(() => {}, 60000);');
+  const post = await endpoint(t, (...args) => productionReviewer(process.execPath, project, ...args));
+  const jwt = await token();
+  const start = performance.now();
+  const response = await post(jwt, '{"currentRevision":"rev-1"}');
+  const elapsed = performance.now() - start;
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), {error:'reviewer_unavailable'});
+  assert.ok(elapsed >= 17500 && elapsed < 45000, `deadline took ${elapsed}ms`);
+});
 
 async function endpoint(t, review, ordering, policy, classifyHttp, judgeAppId) {
   const server = buildServer(app, review, keys.publicKey, ordering, policy, classifyHttp, judgeAppId);

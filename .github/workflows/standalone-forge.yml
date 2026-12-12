@@ -3,11 +3,15 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [dev, main]
-    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', 'examples/support-queue/**', 'forge/**', 'remote/**', 'github-browser/**', 'related-work/**', '*.kelft', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
+    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', 'examples/support-queue/**', 'forge/**', 'remote/**', 'github-browser/**', 'related-work/**', '*.kelft', '.github/workflows/standalone-forge.yml', '.github/scripts/**']
   push:
-    branches: [dev, main]
-    paths: ['packages/kelft-forge/**', 'examples/issue-key/**', 'examples/support-queue/**', 'forge/**', 'remote/**', 'github-browser/**', 'related-work/**', '*.kelft', '.github/workflows/standalone-forge.yml', '.github/scripts/ubuntu-starter.sh']
     tags: ['forge-binding-v*']
+concurrency:
+  group: standalone-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  KELFT_VERSION: v0.1.0-alpha.3
+  KELFT_SOURCE_COMMIT: 34d01441faf7d6b2b7025ace128f674120fb3f72
 permissions:
   contents: read
 jobs:
@@ -43,44 +47,83 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.9
-      - name: Install public alpha and build independent starter
+      - name: Restore public release archive
+        id: compiler-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/kelft-archive
+          key: kelft-archive-v1-${{ env.KELFT_VERSION }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.archive }}-${{ matrix.sha }}
+      - name: Restore pinned public source
+        id: source-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/kelft-source
+          key: kelft-source-v1-${{ runner.os }}-${{ env.KELFT_SOURCE_COMMIT }}
+      - name: Verify and install public compiler inputs
         shell: pwsh
-        env:
-          ARCHIVE: ${{ matrix.archive }}
-          SHA: ${{ matrix.sha }}
+        run: ./.github/scripts/prepare-kelft.ps1 -Archive '${{ matrix.archive }}' -Sha '${{ matrix.sha }}'
+      - name: Save verified release archive
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/kelft-archive
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
+      - name: Save verified public source
+        if: steps.source-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/kelft-source
+          key: ${{ steps.source-cache.outputs.cache-primary-key }}
+      - name: Install dependencies and stage independent starter
+        shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $asset = 'kelft-v0.1.0-alpha.3-' + $env:ARCHIVE
-          $tools = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'kelft-tools')
-          $archive = Join-Path $tools $asset
-          Invoke-WebRequest "https://github.com/kelftlang/kelft/releases/download/v0.1.0-alpha.3/$asset" -OutFile $archive
-          if ((Get-FileHash $archive).Hash -ne $env:SHA) { throw 'Compiler checksum mismatch' }
-          if ($IsWindows) { Expand-Archive $archive $tools } else { tar -xpf $archive -C $tools }
-          $name = if ($IsWindows) { 'kelft.exe' } else { 'kelft' }
-          $env:KELFT_BIN = Join-Path $tools "bin/$name"
           pnpm --dir forge install --frozen-lockfile
           pnpm --dir remote install --frozen-lockfile
           Copy-Item examples/issue-key (Join-Path $env:RUNNER_TEMP 'starter') -Recurse
           Set-Location (Join-Path $env:RUNNER_TEMP 'starter')
           pnpm install --frozen-lockfile
-          if ($IsLinux) {
-            bash "$env:GITHUB_WORKSPACE/.github/scripts/ubuntu-starter.sh" (Get-Location).Path $tools
-          } else {
-            pnpm build
-            $env:KELFT_SOURCE = Join-Path $env:RUNNER_TEMP 'kelft-source'
-            git clone --depth=1 --branch v0.1.0-alpha.3 --no-checkout https://github.com/kelftlang/kelft.git $env:KELFT_SOURCE
-            Push-Location $env:GITHUB_WORKSPACE
-            node github-browser/verify.mjs
-            pnpm --dir forge build
-            git diff --exit-code -- forge/src/panel-image.mjs forge/src/rules-image.mjs remote/wasm
-            $env:REVIEW_PANEL_WASM = (Resolve-Path forge/static/review.wasm).Path
-            node --test --test-concurrency=1 forge/test/*.test.mjs examples/support-queue/queue.test.mjs remote/hosting.test.js remote/server.test.js
-            if ($IsWindows) { node forge/test-support/picker-smoke.mjs }
-            Pop-Location
-          }
+      - name: Build and verify in disposable Ubuntu guest
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash .github/scripts/ubuntu-starter.sh "$RUNNER_TEMP/starter" "$RUNNER_TEMP/kelft-tools" "$KELFT_SOURCE"
+      - name: Build public starter and application
+        if: runner.os != 'Linux'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location (Join-Path $env:RUNNER_TEMP 'starter')
+          pnpm build
+          Set-Location $env:GITHUB_WORKSPACE
+          node github-browser/verify.mjs
+          pnpm --dir forge build
+          git diff --exit-code -- forge/src/panel-image.mjs forge/src/rules-image.mjs remote/wasm
+      - name: Verify native HTTP behavior and production deadline
+        if: runner.os != 'Linux'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:REVIEW_PANEL_WASM = (Resolve-Path forge/static/review.wasm).Path
+          node --test --test-concurrency=1 forge/test/*.test.mjs examples/support-queue/queue.test.mjs remote/hosting.test.js remote/server.test.js
+          if ($IsWindows) { node forge/test-support/picker-smoke.mjs }
+      - name: Verify independent starter fingerprint
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location (Join-Path $env:RUNNER_TEMP 'starter')
           pnpm test
           node --input-type=module -e "import image from './src/image.mjs'; import {createHash} from 'node:crypto'; const hash=createHash('sha256').update(Buffer.from(image,'base64')).digest('hex'); console.log(hash); if(hash!=='3e3dd08d23356b6040d78894d9b1d20f360c005a0c78ef89605bfea1824923ad')process.exit(1);"
+      - name: Preserve Ubuntu diagnostics
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-native-diagnostics
+          path: ${{ runner.temp }}/kelft-ci-logs
+          if-no-files-found: warn
   release:
     if: startsWith(github.ref, 'refs/tags/forge-binding-v')
     needs: starter

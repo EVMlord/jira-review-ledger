@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createReviewer } from './handler.js';
 import { wasmReviewer } from './vercel-handler.js';
-import { runClassifyHttp, runOrdering, runPolicy, runReviewer } from './reviewer.js';
+import { runClassifyHttp, runOrdering, runPolicy, runReviewer } from './test-support/native.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const app = 'ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000001';
