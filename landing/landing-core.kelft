@@ -1,0 +1,159 @@
+struct Link { label:string, url:string }
+struct Feature { title:string, body:string }
+struct ReviewStep { title:string, body:string }
+struct DesignTokens { ink:string, lime:string, paper:string, white:string, muted:string }
+enum ReviewStatus { Current, Stale, Failed, Missing }
+
+fn palette()->DesignTokens {
+  return DesignTokens { ink:"#16323c", lime:"#b7e29a", paper:"#f7f8f2", white:"#ffffff", muted:"#50636b" };
+}
+fn destinations()->Array<Link> {
+  let repo:string="https://github.com/EVMlord/jira-review-ledger";
+  let docs:string=repo+"/blob/main/";
+  return [Link { label:"Watch the 3:40 demo", url:"https://youtu.be/2LxfYKuOrR8" }, Link { label:"Try it in Jira", url:docs+"docs/judges/quickstart.md" }, Link { label:"Inspect public evidence", url:docs+"docs/judges/public-workflow.md" }, Link { label:"GitHub", url:repo }, Link { label:"Support", url:repo+"/issues" }, Link { label:"Privacy", url:docs+"PRIVACY.md" }, Link { label:"Marketplace submission — under review", url:docs+"docs/marketplace/release.md" }, Link { label:"GitHub Actions guide", url:docs+"GITHUB-ACTIONS.md" }];
+}
+fn html_escape(text:string)->string {
+  let mut out:string="";
+  let mut start:i32=0;
+  let mut i:i32=0;
+  while i<string_len(text) {
+    let b:i32=i32_from_u8(string_byte(text,i));
+    let mut entity:string="";
+    if b==38 { entity="&amp;"; }
+    if b==60 { entity="&lt;"; }
+    if b==62 { entity="&gt;"; }
+    if b==34 { entity="&quot;"; }
+    if b==39 { entity="&#39;"; }
+    if entity!="" { out=out+string_slice(text,start,i)+entity; start=i+1; }
+    i=i+1;
+  }
+  return out+string_slice(text,start,string_len(text));
+}
+fn json_string(text:string)->string {
+  let digits:string="0123456789abcdef";
+  let mut out:string="\"";
+  let mut start:i32=0;
+  let mut i:i32=0;
+  while i<string_len(text) {
+    let b:i32=i32_from_u8(string_byte(text,i));
+    let mut replacement:string="";
+    if b==34 { replacement="\\\""; }
+    if b==92 { replacement="\\\\"; }
+    if b<32 {
+      let hi:i32=b/16;
+      let lo:i32=b%16;
+      replacement="\\u00"+string_slice(digits,hi,hi+1)+string_slice(digits,lo,lo+1);
+    }
+    if replacement!="" { out=out+string_slice(text,start,i)+replacement; start=i+1; }
+    i=i+1;
+  }
+  return out+string_slice(text,start,string_len(text))+"\"";
+}
+fn render_link(link:Link, cls:string)->string {
+  return "<a class=\""+html_escape(cls)+"\" href=\""+html_escape(link.url)+"\">"+html_escape(link.label)+"</a>";
+}
+fn status_span(key:string,label:string)->string {
+  return "<span class=\"status status-"+html_escape(key)+"\">"+html_escape(label)+"</span>";
+}
+fn render_status(status:ReviewStatus)->string {
+  match status {
+    ReviewStatus::Current => { return status_span("current","Current"); },
+    ReviewStatus::Stale => { return status_span("stale","Stale"); },
+    ReviewStatus::Failed => { return status_span("failed","Failed"); },
+    ReviewStatus::Missing => { return status_span("missing","Missing"); }
+  }
+}
+fn mark()->string {
+  return "<g fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='3' width='22' height='26' rx='4'/><path d='M10 10h11m-11 5h6m-5 6 3 3 7-8'/></g>";
+}
+fn render_favicon()->string {
+  let t:DesignTokens=palette();
+  return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' color='"+t.lime+"'><rect width='32' height='32' rx='6' fill='"+t.ink+"'/>"+mark()+"</svg>\n";
+}
+fn render_preview()->string {
+  let t:DesignTokens=palette();
+  return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 540' role='img' aria-labelledby='title desc'><title id='title'>Review Ledger product demo</title><desc id='desc'>A passing check stays attached to the original revision as the requirement changes. Video duration 3 minutes 40 seconds.</desc><rect width='960' height='540' fill='"+t.ink+"'/><g font-family='system-ui,sans-serif'><g transform='translate(52 43)' color='"+t.lime+"'>"+mark()+"</g><text x='99' y='68' font-size='24' font-weight='700' fill='white'>Review Ledger</text><path d='M56 104h848' stroke='#587078'/><g font-size='50' font-weight='700'><text x='54' y='207' fill='white'>A passing check.</text><text x='54' y='276' fill='"+t.lime+"'>A changed requirement.</text></g><g transform='translate(620 316)'><path d='M0 56h188m-96 0 42-46h54' stroke='#8ca1a5' stroke-width='4' fill='none'/><g fill='"+t.lime+"'><circle cy='56' r='8'/><circle cx='188' cy='56' r='8'/></g><circle cx='188' cy='10' r='9' fill='none' stroke='white' stroke-width='3'/><g fill='white' font-family='monospace' font-size='16'><text x='116' y='90'>CHECKED</text><text x='125' y='-12'>EDITED</text></g></g><circle cx='86' cy='443' r='32' fill='"+t.lime+"'/><path d='m79 429 21 14-21 14z' fill='"+t.ink+"'/><rect x='133' y='422' width='75' height='42' rx='21' fill='#304f59'/><text x='170' y='450' text-anchor='middle' font-size='21' fill='white'>3:40</text></g></svg>\n";
+}
+fn example_row(title:string,requirement:string,status:ReviewStatus)->string {
+  return "<article class='record'><header><h3>"+html_escape(title)+"</h3>"+render_status(status)+"</header><dl><dt>Requirement</dt><dd>"+html_escape(requirement)+"</dd><dt>Checked revision</dt><dd>Original order</dd></dl></article>";
+}
+fn render_steps()->string {
+  let steps:Array<ReviewStep>=[ReviewStep { title:"Inspect the pass", body:"Open the check evidence and compare the checked revision with the requirement in Jira." }, ReviewStep { title:"Edit the requirement", body:"Change the requested order. The earlier run still passed, but its evidence is now stale." }, ReviewStep { title:"Refresh the checks", body:"Run the designated checks for the updated revision and inspect the new result." }, ReviewStep { title:"Record acceptance", body:"An authorized human reviews the evidence and records acceptance in Jira. AI explains the evidence and cannot approve it." }];
+  let mut out:string="<ol class='steps'>";
+  let mut i:i32=0;
+  while i<array_len::<ReviewStep>(steps) {
+    let step:ReviewStep=steps[i];
+    out=out+"<li><h3>"+html_escape(step.title)+"</h3><p>"+html_escape(step.body)+"</p></li>";
+    i=i+1;
+  }
+  return out+"</ol>";
+}
+fn render_features(guide:Link)->string {
+  let features:Array<Feature>=[Feature { title:"GitHub Actions", body:"Trace a passing result to the exact commit and the designated checks that ran against it." }, Feature { title:"Acceptance Reviewer", body:"Ask why a result is stale. The reviewer explains which requirement the evidence covered." }, Feature { title:"Atlassian MCP", body:"A separate Studio agent can read the same evidence, keeping its explanation grounded in the same revision." }, Feature { title:"Related Jira work", body:"Read linked findings alongside the requirement. The invoking user’s permissions determine which findings are visible." }];
+  let mut out:string="<div class='features'>";
+  let mut i:i32=0;
+  while i<array_len::<Feature>(features) {
+    let f:Feature=features[i];
+    out=out+"<article><h3>"+html_escape(f.title)+"</h3><p>"+html_escape(f.body)+"</p>";
+    if i==0 { out=out+render_link(guide,"inline"); }
+    out=out+"</article>";
+    i=i+1;
+  }
+  return out+"</div>";
+}
+fn legend_item(status:ReviewStatus,body:string)->string {
+  return "<div><dt>"+render_status(status)+"</dt><dd>"+html_escape(body)+"</dd></div>";
+}
+fn render_page()->string {
+  let links:Array<Link>=destinations();
+  let video:string=render_link(links[0],"button button-primary");
+  let install:string=render_link(links[1],"button button-secondary");
+  let title:string="Review Ledger for Jira | Review the evidence behind the check";
+  let description:string="Compare a Jira requirement revision with its check evidence and see when a passing result needs another human review.";
+  let home:string="https://jira-review-ledger.vercel.app/";
+  let head:string="<!doctype html>\n<html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>"+title+"</title><meta name='description' content='"+description+"'><link rel='canonical' href='"+home+"'><meta property='og:type' content='website'><meta property='og:title' content='"+title+"'><meta property='og:description' content='"+description+"'><meta property='og:url' content='"+home+"'><meta property='og:image' content='"+home+"demo-preview.svg'><meta property='og:image:alt' content='Review Ledger. A passing check. A changed requirement.'><link rel='icon' href='favicon.svg'><link rel='stylesheet' href='styles.css'></head>\n";
+  let nav:string="<body><a class='skip' href='#main'>Skip to content</a><header class='mast'><div class='wrap bar'><a href='#main' class='brand'><img src='favicon.svg' width='32' height='32' alt=''>Review Ledger</a><nav aria-label='Primary'><a href='#how'>How it works</a><a href='#why'>Why it matters</a>"+render_link(links[3],"nav-link")+render_link(links[1],"button nav-cta")+"</nav></div></header>\n";
+  let hero:string="<main id='main'><section class='hero'><div class='wrap hero-grid'><div><p class='kicker'>FOR JIRA SOFTWARE TEAMS</p><h1>Does the passing check <em>still cover</em> the requirement?</h1><p class='lead'>Connect the requirement revision, the check evidence and the human decision to accept the work in Jira.</p><div class='actions'>"+video+install+"</div><p class='note'>Free evaluation. Installation requires a Jira site administrator.</p></div><aside class='example' aria-label='Illustrative example'><p class='kicker'>Illustrative example</p><h2>One passing run.<br>Two revisions.</h2>"+example_row("Before the edit","Original order",ReviewStatus::Current())+example_row("After the edit","Newest first",ReviewStatus::Stale())+"<p class='footnote'>The same check passed for original order. It never checked newest first.</p></aside></div></section>\n";
+  let watch:string="<section class='wrap section watch'><div><h2>Watch the product in Jira</h2><p>Follow a passing check through a requirement edit and the review that follows.</p></div><a class='poster' href='"+html_escape(links[0].url)+"'><img width='960' height='540' src='demo-preview.svg' alt='Review Ledger demo illustration. A passing check. A changed requirement.'><span>Watch the product in Jira · 3:40</span></a></section>\n";
+  let how:string="<section id='how' class='band'><div class='wrap section'><h2>From a green check to a reviewed decision</h2>"+render_steps()+"</div></section>";
+  let why:string="<section id='why' class='wrap section'><h2>Context for the person making the call</h2>"+render_features(links[7])+"<aside class='legend'><h3>Reading the evidence</h3><dl>"+legend_item(ReviewStatus::Current(),"Passing evidence covers the current revision.")+legend_item(ReviewStatus::Stale(),"The requirement changed after the checked revision.")+legend_item(ReviewStatus::Failed(),"A designated check failed on the current revision.")+legend_item(ReviewStatus::Missing(),"Check evidence is unavailable.")+"</dl></aside></section>";
+  let closing:string="<section class='closing'><div class='wrap section'><h2>Try the free evaluation</h2><p>Install with a Jira site administrator, or inspect the public workflow and its evidence.</p><div class='actions'>"+render_link(links[1],"button button-primary")+render_link(links[2],"button button-secondary")+"</div></div></section></main>";
+  let source:Link=Link { label:"Source", url:links[3].url };
+  return head+nav+hero+watch+how+why+closing+"<footer class='wrap'><nav aria-label='Footer'>"+render_link(source,"inline")+render_link(links[4],"inline")+render_link(links[5],"inline")+render_link(links[6],"inline")+"</nav><p>Authored and generated with Kelft.</p></footer></body></html>\n";
+}
+fn render_css()->string {
+  let t:DesignTokens=palette();
+  let base:string=":root{--ink:"+t.ink+";--lime:"+t.lime+";--paper:"+t.paper+";--white:"+t.white+";--muted:"+t.muted+";color:var(--ink);background:var(--paper);font:100%/1.55 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}.wrap{width:min(72rem,90%);margin-inline:auto}a{color:inherit;text-underline-offset:.2em}a:focus-visible{outline:3px solid #df7717;outline-offset:4px}img{max-width:100%;display:block}.skip{position:absolute;left:1rem;top:-8rem;background:white;padding:.7rem;z-index:2}.skip:focus{top:1rem}h1,h2,h3,p,dl,dd{margin:0}h1,h2,h3{line-height:1.13;text-wrap:balance}h1{font-size:clamp(2.6rem,5.5vw,5.35rem);letter-spacing:-.055em;max-width:15ch}h2{font-size:clamp(1.95rem,3.8vw,3.4rem);letter-spacing:-.045em;max-width:26ch}h3{font-size:1.25rem;letter-spacing:-.025em}p{max-width:62ch}.section{padding-block:clamp(3.5rem,7vw,7rem)}\n";
+  let top:string=".mast,.hero,.closing{color:white;background:var(--ink)}.mast{border-bottom:1px solid #496069}.bar,nav,.actions,.brand{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap}.bar{justify-content:space-between;padding-block:1rem}.brand{gap:.65rem;font-size:1.15rem;font-weight:750}.mast a,.button{text-decoration:none}.mast nav{font-size:.92rem}.mast nav a:hover,.brand:hover{text-decoration:underline}.button{display:inline-flex;align-items:center;justify-content:center;min-height:2.8rem;border:1px solid transparent;border-radius:.45rem;padding:.65rem 1.15rem;font-weight:700}.button-primary,.nav-cta{background:var(--lime);color:var(--ink)}.button-secondary{border-color:#a1b3b8}.button:hover{box-shadow:inset 0 0 0 2px currentColor}.hero-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:clamp(2rem,6vw,6rem);align-items:center;padding-block:clamp(3.5rem,7vw,7rem)}.kicker{font-size:.75rem;font-weight:750;letter-spacing:.13em;color:var(--lime);margin-bottom:1rem}em{color:var(--lime);font-style:normal}.lead{font-size:1.17rem;max-width:43ch;margin:1.6rem 0;color:#e0e9e9}.actions{gap:.8rem;margin-top:1.6rem}.note,.footnote{font-size:.85rem;margin-top:1rem}.note{color:#d0dddd}\n";
+  let evidence:string=".example{background:var(--paper);color:var(--ink);padding:clamp(1rem,3vw,2.4rem);border-radius:1rem;box-shadow:0 1rem 2rem #09232b55}.example .kicker{color:var(--muted);text-transform:uppercase}.example h2{font-size:2rem;margin-bottom:1.4rem}.record{border:1px solid #ced8d4;background:white;border-radius:.55rem;padding:1rem;margin-top:.7rem}.record header{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}.record h3{font-size:1rem}.record dl{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin-top:.85rem;font-size:.88rem}.record dt{font-family:ui-monospace,monospace;color:var(--muted);font-size:.77rem}.record dd{font-weight:600}.footnote,.features p,.steps p,.watch p,.legend dd,footer p{color:var(--muted)}.status{display:inline-block;font:600 .78rem/1.5 ui-monospace,monospace;padding:.15rem .6rem;border-radius:1rem}.status-current{background:#d9eed2;color:#234e2a}.status-stale{background:#ffebbb;color:#644209}.status-failed{background:#f8dcd5;color:#742d25}.status-missing{background:#e3e7e9;color:#384950}\n";
+  let sections:string=".watch{display:grid;grid-template-columns:1fr 1.7fr;align-items:center;gap:3rem}.watch p,.closing p{margin-top:1rem}.poster{display:block;background:white;border-radius:.8rem;text-decoration:none;box-shadow:0 .6rem 1.6rem #16323c12;border:1px solid #ced8d4}.poster img{width:100%;height:auto;border-radius:.75rem .75rem 0 0}.poster span{display:block;padding:1rem 1.25rem;font-weight:650}.poster:hover span{text-decoration:underline}.band{background:#eaf0e5}.steps,.features,.legend dl{display:grid;gap:1.5rem}.steps{grid-template-columns:repeat(4,minmax(0,1fr));padding:0;list-style-position:inside;margin:2.5rem 0 0}.steps li{border-top:2px solid #92b481;padding-top:1rem}.steps li::marker{font-weight:700;color:var(--muted)}.steps h3{margin:.8rem 0}.features{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:2.5rem}.features article{background:white;border:1px solid #d5ded8;border-radius:.7rem;padding:clamp(1.3rem,3vw,2.2rem)}.features p{margin-top:.7rem}.inline{font-weight:650}.features a{display:inline-block;margin-top:.8rem}.legend{margin-top:3rem;border-block:1px solid #cbd6d0;padding-block:1.5rem}.legend dl{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:1rem}.legend dd{font-size:.92rem;margin-top:.5rem}footer{padding-block:2rem;font-size:.88rem}footer p{margin-top:1rem}@media(max-width:760px){.hero-grid,.watch,.features{grid-template-columns:minmax(0,1fr)}.bar{align-items:flex-start}.mast nav,footer nav{gap:.8rem 1rem}.steps,.legend dl{grid-template-columns:repeat(2,minmax(0,1fr))}.watch{gap:1.5rem}}@media(max-width:420px){.steps,.legend dl{grid-template-columns:1fr}.actions{align-items:stretch}.record dl{grid-template-columns:1fr}.record dd+dt{margin-top:.3rem}}\n";
+  return base+top+evidence+sections;
+}
+fn render_bundle()->string {
+  return "{\"index.html\":"+json_string(render_page())+",\"styles.css\":"+json_string(render_css())+",\"demo-preview.svg\":"+json_string(render_preview())+",\"favicon.svg\":"+json_string(render_favicon())+"}";
+}
+fn main()->void {
+  let words:Array<string>=args();
+  let count:i32=array_len::<string>(words);
+  if count==1 {
+    if words[0]=="build" { println(render_bundle()); return; }
+    let links:Array<Link>=destinations();
+    if words[0]=="video-link" { println(render_link(links[0],"button button-primary")); return; }
+    if words[0]=="links" {
+      let mut i:i32=0;
+      while i<array_len::<Link>(links) { println(links[i].url); i=i+1; }
+      return;
+    }
+  }
+  if count==2 {
+    if words[0]=="escape" { println(html_escape(words[1])); return; }
+    if words[0]=="status" {
+      if words[1]=="current" { println(render_status(ReviewStatus::Current())); return; }
+      if words[1]=="stale" { println(render_status(ReviewStatus::Stale())); return; }
+      if words[1]=="failed" { println(render_status(ReviewStatus::Failed())); return; }
+      if words[1]=="missing" { println(render_status(ReviewStatus::Missing())); return; }
+    }
+  }
+  eprint("Unknown command\n");
+  exit(2);
+}

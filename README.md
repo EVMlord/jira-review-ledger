@@ -1,8 +1,12 @@
 # Review Ledger for Jira
 
+[![Watch Review Ledger in Jira: a passing check, a changed requirement — 3:40](remote/public/demo-preview.svg)](https://youtu.be/2LxfYKuOrR8)
+
 [Watch the 3:40 demo](https://youtu.be/2LxfYKuOrR8) | [Judge quickstart](docs/judges/quickstart.md) | [Inspect the public workflow runs](docs/judges/public-workflow.md) | [Support-queue example](examples/support-queue/README.md) | [Marketplace submission and release](docs/marketplace/release.md)
 
 A check passed yesterday. Does it still cover the requirement you are reviewing today? Review Ledger compares the revision a check covered with the revision under review. Change the requirement and the same passing result becomes stale.
+
+The [public website](https://jira-review-ledger.vercel.app/) is generated from [Kelft source](landing/README.md) using the public alpha.3 compiler.
 
 Judges can [follow the installation quickstart](docs/judges/quickstart.md) and [compare the tested judge build with the Marketplace candidate](docs/marketplace/release.md).
 

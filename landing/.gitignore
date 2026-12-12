@@ -1,0 +1,5 @@
+config.local.json
+.kelft/
+.kelft-authoring-*/
+build/
+out/

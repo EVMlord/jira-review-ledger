@@ -1,6 +1,13 @@
 app ReviewLedger {
   intent "Help a Jira reviewer decide whether the evidence covers the requirement under review."
 
+  behavior publicLanding {
+    must authoring: "The public landing page is authored in Kelft: typed content, reusable renderers, responsive styles and preview artwork generate static HTML, CSS and SVG using the public compiler. The presentation contract lives in landing/landing.kelft."
+    must purpose: "Explain why passing evidence can become stale, how a reviewer inspects it, and why acceptance remains an authorized human action in Jira. Illustrative examples must be labeled; do not imply Marketplace approval or independent customer validation."
+    must entryPoints: "Offer the approved YouTube demo and the free evaluation installation quickstart, with public source, evidence, support and privacy links. The README uses the same clickable demo preview."
+    must isolation: "Serving the landing page does not invoke review operations, weaken Forge authentication, change API responses, collect visitor inputs or load third-party video automatically."
+  }
+
   behavior relatedWork {
     must visibility: "Show only linked Jira work items visible to the invoking reviewer on this site. Hidden links and absent links have the same empty presentation."
     must independence: "Use the presentation defined in related-work/related-work.kelft. A visible link, an empty graph result or an unavailable graph cannot change the evidence decision, run or eligibility for human acceptance."

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "0.2",
+  "implementationEntry": "landing-core.kelft",
+  "allowFiles": [
+    "landing-core.kelft"
+  ],
+  "contextFiles": [],
+  "policyFile": "policy.json",
+  "fixtureRoot": "fixtures",
+  "adapter": {
+    "id": "codex",
+    "model": null,
+    "billing": "subscription-only",
+    "subscriptionConfirmed": false
+  },
+  "maxRepairs": 3,
+  "verifiers": {
+    "ReviewLedgerLanding.links": {
+      "kind": "fixture",
+      "fixture": "links.json"
+    },
+    "ReviewLedgerLanding.escaping": {
+      "kind": "fixture",
+      "fixture": "escaping.json"
+    },
+    "ReviewLedgerLanding.current": {
+      "kind": "fixture",
+      "fixture": "current.json"
+    },
+    "ReviewLedgerLanding.stale": {
+      "kind": "fixture",
+      "fixture": "stale.json"
+    },
+    "ReviewLedgerLanding.failed": {
+      "kind": "fixture",
+      "fixture": "failed.json"
+    },
+    "ReviewLedgerLanding.missing": {
+      "kind": "fixture",
+      "fixture": "missing.json"
+    },
+    "ReviewLedgerLanding.video": {
+      "kind": "fixture",
+      "fixture": "video.json"
+    },
+    "ReviewLedgerLanding.arguments": {
+      "kind": "fixture",
+      "fixture": "arguments.json"
+    }
+  }
+}

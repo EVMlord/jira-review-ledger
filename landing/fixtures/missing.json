@@ -1,0 +1,9 @@
+{
+  "stderr": "",
+  "exit": 0,
+  "args": [
+    "status",
+    "missing"
+  ],
+  "stdout": "<span class=\"status status-missing\">Missing</span>\n"
+}
