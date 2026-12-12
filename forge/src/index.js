@@ -23,9 +23,13 @@ async function native(path, body) {
 }
 
 function relatedWork(issue, resolverCloudId) {
-  return linkedWork(issue, () => {
+  return linkedWork(issue, async () => {
     const sites = new Set(getAppContext().installation?.contexts.map(site => site.cloudId).filter(Boolean));
+    const server = await api.asUser().requestJira(route`/rest/api/3/serverInfo`);
+    if (!server.ok) throw new Error('Missing site context');
+    const {baseUrl} = await server.json();
     return {cloudId:resolverCloudId || (sites.size === 1 ? [...sites][0] : null), queryKey:process.env.REVIEW_LEDGER_LINK_QUERY,
+      siteUrl:baseUrl,
       request:(query, variables) => api.asUser().requestTeamworkGraph(query, variables, 'ReviewLedger_linkedIssues')};
   });
 }

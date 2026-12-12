@@ -6,6 +6,15 @@ app ReviewLedger {
     must independence: "Use the presentation defined in related-work/related-work.kelft. A visible link, an empty graph result or an unavailable graph cannot change the evidence decision, run or eligibility for human acceptance."
   }
 
+  behavior githubBrowser {
+    must discovery: "After GitHub user authorization, discover only this app's installations and repositories accessible to that user. Resolve installation IDs internally. A project administrator explicitly selects the repository, trusted branch, workflows and designated jobs; saving also requires GitHub repository administrator access."
+    must callerAccess: "Browsing private repository metadata requires the invoking user's GitHub authorization and Jira issue access. Existing shared review evidence retains its Jira access rules. Expired or revoked authorization never falls back to broader app access."
+    must selection: "Offer searchable, paginated repository discovery and selectors for branches, workflows, observed jobs and commits. Permit explicit job entry when not observed. Selecting or refreshing options never automatically records acceptance or changes an already selected commit."
+    must commitIdentity: "Display an abbreviated commit for readability, but select, copy and retain the exact full lowercase SHA-1 or SHA-256 returned by GitHub. Verify the selected commit is in the trusted branch history."
+    must presentation: "Use the typed state gate specified in github-browser/browser.kelft and consumed by the existing workflow view. Host adapters authenticate, fetch and paginate facts; Kelft controls the browser step and available selection actions."
+    must sessions: "Keep user browsing credentials in installation-, actor- and project-scoped Forge secret storage until the provider expiry or eight hours, whichever is earlier. Do not retain refresh tokens. Clear expired, revoked or disconnected sessions."
+  }
+
   behavior classifyEvidence {
     must current: "A passing check on the current revision is current."
     must stale: "A check on a different revision is stale whether it passed or failed."

@@ -16,6 +16,7 @@ for (const name of operations) {
 }
 await copyFile(resolve(forge, '../review-rules.kelft'), join(stage, 'review-rules.kelft'));
 await copyFile(resolve(forge, '../workflow-view.kelft'), join(stage, 'workflow-view.kelft'));
+await copyFile(resolve(forge, '../github-browser/browser-core.kelft'), join(stage, 'github-browser-core.kelft'));
 await copyFile(join(forge, 'review-panel.kelft'), join(stage, 'panel.kelft'));
 await copyFile(join(forge, 'build-panel.kelft'), join(stage, 'build-panel.kelft'));
 runBuild(stage, 'build-panel.kelft');

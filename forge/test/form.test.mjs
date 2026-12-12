@@ -2,6 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {decide} from '../src/rules.mjs';
 import {applyPresentation,formRequests,updateDraft} from '../presentation.js';
+import {readFileSync,readdirSync} from 'node:fs';
+import {githubRequest} from '../github-request.mjs';
+
+test('browser facts cannot replace the GitHub resolver discriminator',()=>{
+  assert.deepEqual(githubRequest('browserState',{workflowSelected:false,workflow:false,action:'edit'}),
+    {workflowSelected:false,workflow:'github',action:'browserState'});
+});
+
+test('integrated Kelft browser gate matches all accepted native fixtures',()=>{
+  const directory=new URL('../../github-browser/fixtures/',import.meta.url);
+  for(const name of readdirSync(directory)) {
+    const fixture=JSON.parse(readFileSync(new URL(name,directory)));
+    const [session,configure,repository,branch,workflow,checks,sha]=fixture.args;
+    const result=decide('browserState',{session,configure:configure==='true',repository:repository==='true',
+      branch:branch==='true',workflow:workflow==='true',checks:checks==='true',sha});
+    const lines=fixture.stdout.trimEnd().split('\n');
+    assert.deepEqual(result,{step:lines[0],canBrowse:lines[1]==='true',canSave:lines[2]==='true',canSelect:lines[3]==='true',sha},name);
+  }
+});
 
 test('compiled GitHub form submits full SHA-1 and SHA-256 identities for selection and preview', () => {
   const previous = globalThis.document;
