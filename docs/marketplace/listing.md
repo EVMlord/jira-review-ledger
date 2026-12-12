@@ -30,6 +30,8 @@ Review Ledger uses the unmodified [Marketplace End User Agreement v1](https://ww
 
 General support is available through [GitHub Issues](https://github.com/EVMlord/jira-review-ledger/issues). Send private privacy requests to buidl@evmlord.dev. The production integration uses Atlassian Forge storage, an authenticated reviewer hosted on Vercel, an optional GitHub connection, and Atlassian Rovo. See the [privacy policy covering both distributions](../../PRIVACY.md).
 
+Security reports also go to buidl@evmlord.dev. The [security policy](../../SECURITY.md) describes reporting, response and application controls.
+
 ## Privacy and security answers
 
 - Forge stores installation-specific review history, configuration, criterion revisions, GitHub evidence, and reviewer identities. GitHub device sign-in uses expiring Forge secret storage.
