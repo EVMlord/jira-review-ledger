@@ -32,6 +32,6 @@ Capture distinct, inspectable commits and runs for these steps; do not present l
 3. Change the order assertion to the new expected result while retaining the old implementation. Run and import the failure. Show the actual assertion difference.
 4. Apply the newest-first implementation and run the checks again. Import the passing result for that exact commit, record acceptance, reload Jira and compare the saved run and commit.
 
-The files here contain the corrected implementation. The baseline, failing and corrected public runs and the Jira acceptance still need to be recorded; this document does not claim that rehearsal has passed.
+The files here contain the corrected implementation. The baseline, failing and corrected public runs and the saved Jira acceptance are recorded in the [public workflow evidence](../../docs/judges/public-workflow.md). This was a maintainer-run synthetic rehearsal, not an independent customer pilot.
 
 Link a Jira finding titled **Newest escalation is buried below older tickets**. Include reproduction steps and expected order. Open it from Related work to show why the criterion changed. A restricted tester must not see the private finding, but must retain access to the core review. Graph context helps a person interpret the evidence; it does not automatically veto acceptance.
