@@ -1,5 +1,7 @@
 # Support queue release example
 
+**Rehearsal baseline:** this revision implements and tests source order for open tickets. The newest-first behavior described below is the target of the subsequent requirement change.
+
 This is an inspectable sample application, not a customer deployment. It models a support lead reviewing a queue change: newer customer escalations must appear before older unresolved tickets, and closed tickets must stay excluded.
 
 Run the real behavioral tests with Node 24:
