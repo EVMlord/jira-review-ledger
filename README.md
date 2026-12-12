@@ -1,6 +1,6 @@
 # Review Ledger for Jira
 
-[Judge quickstart](docs/judges/quickstart.md) | [Inspect a support-queue example](examples/support-queue/README.md) | [Marketplace submission and release](docs/marketplace/release.md)
+[Judge quickstart](docs/judges/quickstart.md) | [Inspect the public workflow runs](docs/judges/public-workflow.md) | [Support-queue example](examples/support-queue/README.md) | [Marketplace submission and release](docs/marketplace/release.md)
 
 A check passed yesterday. Does it still cover the requirement you are reviewing today? Review Ledger compares the revision a check covered with the revision under review. Change the requirement and the same passing result becomes stale.
 

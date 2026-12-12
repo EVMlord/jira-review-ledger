@@ -1,10 +1,10 @@
 {
-  "source": "4877652c42cc23e20aea0c4e480f8e0d382e0731bc275e0b871b483d03169f30",
+  "source": "0ebad39d468ccff893e9f1a7e5a37859a88ae357f504d0fc592442c1ef0eb9c7",
   "compiler": "v0.1.0-alpha.3",
   "node": "v24.22.1",
   "pnpm": "9.15.9",
-  "primaryVersion": "4.1.0",
-  "judgeVersion": "4.1.0",
+  "primaryVersion": "4.2.0",
+  "judgeVersion": "4.2.0",
   "files": [
     {
       "path": "forge/manifest.yml",
@@ -72,7 +72,7 @@
     },
     {
       "path": "forge/src/rules-image.mjs",
-      "sha256": "99a42a964913f209cb871b234ac5ef385e4b97b8a859a1c5c591b752321a68b3"
+      "sha256": "6c878b30122b57b184ca38dd94267373c6d43425853b3170170cf0fe2719f124"
     },
     {
       "path": "forge/src/team.mjs",
@@ -117,6 +117,14 @@
     {
       "path": "remote/wasm/review.wasm",
       "sha256": "c64dbb62c586cbd0f9141e494afcd599e1e5b559679c61ad87ca934242684c9f"
+    },
+    {
+      "path": "workflow-view.kelft",
+      "sha256": "eb39c4a5c1ecf2e7951d55fec4b3e89f992202010ebbf6aab9312f6d9f9ec4d8"
+    },
+    {
+      "path": "remote/handler.js",
+      "sha256": "e69e3988b9d8eeb5c61e6028eeaaf01dc04a73557ccc89eb281d6edf65e1f6e1"
     }
   ]
 }
