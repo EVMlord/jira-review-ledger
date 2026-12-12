@@ -1,0 +1,122 @@
+{
+  "source": "4877652c42cc23e20aea0c4e480f8e0d382e0731bc275e0b871b483d03169f30",
+  "compiler": "v0.1.0-alpha.3",
+  "node": "v24.22.1",
+  "pnpm": "9.15.9",
+  "primaryVersion": "4.1.0",
+  "judgeVersion": "4.1.0",
+  "files": [
+    {
+      "path": "forge/manifest.yml",
+      "sha256": "d03bafedbd8f29bf6041b8ed69b9faba772b1c9bd8a6028009c3675dec5129d1"
+    },
+    {
+      "path": "forge/pnpm-lock.yaml",
+      "sha256": "4a055a1f4ccf8df52e60c97dba8cd7a4742a913cd5f43e7e3a118e99d91031d1"
+    },
+    {
+      "path": "forge/src/agent-review.mjs",
+      "sha256": "a6149b347abf1087faee4689e51c70498da3f3c195519fe5fe2c11baf6c3ecf4"
+    },
+    {
+      "path": "forge/src/github.mjs",
+      "sha256": "7820d7b6394b587e68345100e907165ec49196dd487eab61bdc11e960012e6e1"
+    },
+    {
+      "path": "forge/src/index.js",
+      "sha256": "c8a39b5fdce7245e25dc70b0c8915b67230e571a8dec03258728de7f16c0c74c"
+    },
+    {
+      "path": "forge/src/ledger.mjs",
+      "sha256": "223b1db5c55b901857259cdaca68752b45cb56cbc873befccf50e8f5f1b39fc4"
+    },
+    {
+      "path": "forge/src/link.mjs",
+      "sha256": "2f6bd7b13079df70d1e49e433b4d953aa8bcc592e1081bdbab54886e1eca4a91"
+    },
+    {
+      "path": "forge/src/panel-image.mjs",
+      "sha256": "6d4541f0e97925b8776d5f419f10961cb6037dbc09f58b9a374fa245e4844bfb"
+    },
+    {
+      "path": "forge/src/panel-transition.mjs",
+      "sha256": "96bfc520e98c52080c5212f6703ed4b58ca0d1ff61a3d54984355875a7ef172e"
+    },
+    {
+      "path": "forge/src/policy.mjs",
+      "sha256": "aadddb8f4de6034669a33194bfed968ff385f1b8ddb70689d148c093dd354762"
+    },
+    {
+      "path": "forge/src/privacy.js",
+      "sha256": "7449dfa5ae19890aa2239deef1d9f725c4d9f9d3bf8e677ee3e36320cd97ecd2"
+    },
+    {
+      "path": "forge/src/privacy-cycle.mjs",
+      "sha256": "3ba28b9971ec0d643fc723508b1f7d8eb8474a0c24f58f63a2ab5b5f5e21feae"
+    },
+    {
+      "path": "forge/src/privacy-record.mjs",
+      "sha256": "647f2e48077c1b3c140acc7a2bdc3e4e096138317443b79a34748de7e44c06cb"
+    },
+    {
+      "path": "forge/src/related-work.mjs",
+      "sha256": "712d68ea070028227900c2f93d31f1d02e97cc73d8cd9b168cc859ec6145bbf8"
+    },
+    {
+      "path": "forge/src/related-work-labels.mjs",
+      "sha256": "17658e7bc30483ff031f99fd427738ad505d87978b8d8d5a91e20f7b0ce1848e"
+    },
+    {
+      "path": "forge/src/rules.mjs",
+      "sha256": "a50a63789bd12508863da2aa1af47fde24171ea8b08cb404d42807791539babc"
+    },
+    {
+      "path": "forge/src/rules-image.mjs",
+      "sha256": "99a42a964913f209cb871b234ac5ef385e4b97b8a859a1c5c591b752321a68b3"
+    },
+    {
+      "path": "forge/src/team.mjs",
+      "sha256": "388a7d29aabf9104b16a60e4bf613886f998fbcf30a7c788f5ac230283e3198e"
+    },
+    {
+      "path": "forge/static/index.html",
+      "sha256": "1d2c6ff3ef8071e1a210558c6f35f5973f1acca441522fb65a156bcefeca97e7"
+    },
+    {
+      "path": "forge/static/panel.css",
+      "sha256": "84b792e33a5d86984e293c961026bafebd72cca35a0dfc5dca27e4978f5c0927"
+    },
+    {
+      "path": "forge/static/panel.js",
+      "sha256": "8ee3a0f06cebe02cdecb7583237d57325ccc518094d6ade26bb4b01829fb0ee4"
+    },
+    {
+      "path": "forge/static/review.wasm",
+      "sha256": "932b89180bc45d030144202c5b83d1ae4355107f8b06e11efd2480d4bb5ce671"
+    },
+    {
+      "path": "forge/static/review-worker.js",
+      "sha256": "4f8b5cecf20aa02cd4666aa9abe8467101cf3a9c6a20927012ab678f3b56f3f7"
+    },
+    {
+      "path": "related-work/linked-issues.cypher",
+      "sha256": "a1f69e93e63bf358a69aae7765a267ef2492f00baef86acde105a48a6302af66"
+    },
+    {
+      "path": "remote/wasm/classify-http.wasm",
+      "sha256": "3e4568e05857c329c8e295fd8a1e63f091364f6b09704a40de62c948fd94f680"
+    },
+    {
+      "path": "remote/wasm/ordering.wasm",
+      "sha256": "6dc6339e45508e64ce48e5da09f40573c10338e31aa983c678fb108300a23b88"
+    },
+    {
+      "path": "remote/wasm/policy.wasm",
+      "sha256": "44a9590e9a6bb26189b03ef59c68749667b1d2bb8b38e72ed194dd7913c7a214"
+    },
+    {
+      "path": "remote/wasm/review.wasm",
+      "sha256": "c64dbb62c586cbd0f9141e494afcd599e1e5b559679c61ad87ca934242684c9f"
+    }
+  ]
+}
